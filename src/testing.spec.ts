@@ -7,21 +7,21 @@ import {
   createTextResponse,
 } from "./testing.js";
 
-describe("@bitsentry/plugin-sdk/testing", () => {
+describe("@bitsentry/connector-sdk/testing", () => {
   it("builds operation and action test contexts with sensible defaults", () => {
     const operation = createTestOperationContext({ timeoutMs: 5_000 });
     expect(operation.executionId).toBe("test-execution-1");
     expect(operation.deadlineAt).toBeGreaterThan(Date.now());
 
     const context = createTestActionContext({
-      pluginId: "sentry",
+      connectorId: "sentry",
       actionId: "list_issues",
       input: { limit: 10 },
     });
-    expect(context.pluginId).toBe("sentry");
+    expect(context.connectorId).toBe("sentry");
     expect(context.actionId).toBe("list_issues");
     expect(context.input).toEqual({ limit: 10 });
-    expect(context.host.pluginRoot).toBe("/tmp/test-plugin");
+    expect(context.host.connectorRoot).toBe("/tmp/test-connector");
   });
 
   it("creates JSON and text responses and records calls in createStubFetch", async () => {

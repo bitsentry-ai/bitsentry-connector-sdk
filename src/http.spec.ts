@@ -11,8 +11,8 @@ import {
   parseJsonSafely,
   parseLinkHeader,
   parseRetryAfterMs,
-  PluginHttpBodyLimitError,
-  PluginHttpError,
+  ConnectorHttpBodyLimitError,
+  ConnectorHttpError,
   readBoundedText,
   redactText,
   resolveAllowedBaseUrl,
@@ -22,7 +22,7 @@ import {
 } from "./http.js";
 import { createStubFetch, createTestOperationContext } from "./testing.js";
 
-describe("@bitsentry/plugin-sdk/http", () => {
+describe("@bitsentry/connector-sdk/http", () => {
   it("composes operation signal and deadline into a bounded deadlineSignal", () => {
     const controller = new AbortController();
     const result = deadlineSignal(
@@ -138,7 +138,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       headers: { "content-length": "9999" },
     });
     await expect(readBoundedText(headerOverflow, 100)).rejects.toThrow(
-      PluginHttpBodyLimitError,
+      ConnectorHttpBodyLimitError,
     );
 
     const stream = new ReadableStream<Uint8Array>({
@@ -150,7 +150,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       },
     });
     await expect(readBoundedText(new Response(stream), 8)).rejects.toThrow(
-      PluginHttpBodyLimitError,
+      ConnectorHttpBodyLimitError,
     );
 
     const valid = await readBoundedText(new Response("hello utf-8 ✓"), 64);
@@ -391,13 +391,13 @@ describe("@bitsentry/plugin-sdk/http", () => {
       "https://example.com/api",
     );
 
-    const prev = process.env.TEST_PLUGIN_ALLOWED;
-    process.env.TEST_PLUGIN_ALLOWED = "corp.example.com/api";
+    const prev = process.env.TEST_CONNECTOR_ALLOWED;
+    process.env.TEST_CONNECTOR_ALLOWED = "corp.example.com/api";
     try {
       expect(
         resolveAllowedBaseUrl("https://corp.example.com/api/", {
           builtinOrigins: ["https://api.example.com"],
-          envVars: ["TEST_PLUGIN_ALLOWED"],
+          envVars: ["TEST_CONNECTOR_ALLOWED"],
           allowBareEnvHosts: true,
           serviceName: "Demo",
         }),
@@ -405,7 +405,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       expect(() =>
         resolveAllowedBaseUrl("https://evil.example.com", {
           builtinOrigins: ["https://api.example.com"],
-          envVars: ["TEST_PLUGIN_ALLOWED"],
+          envVars: ["TEST_CONNECTOR_ALLOWED"],
           allowBareEnvHosts: true,
           serviceName: "Demo",
         }),
@@ -413,7 +413,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       expect(
         resolveAllowedBaseUrl("https://corp.example.com/api", {
           builtinOrigins: ["https://api.example.com"],
-          envVars: ["TEST_PLUGIN_ALLOWED"],
+          envVars: ["TEST_CONNECTOR_ALLOWED"],
           allowBareEnvHosts: true,
           preservePath: false,
           allowedPaths: ["/", "/api"],
@@ -423,7 +423,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       expect(() =>
         resolveAllowedBaseUrl("https://evil.example.com", {
           builtinOrigins: ["https://api.example.com"],
-          envVars: ["TEST_PLUGIN_ALLOWED"],
+          envVars: ["TEST_CONNECTOR_ALLOWED"],
           allowBareEnvHosts: true,
           preservePath: false,
           serviceName: "Demo",
@@ -431,9 +431,9 @@ describe("@bitsentry/plugin-sdk/http", () => {
       ).toThrow("is not in the allowed origins list");
     } finally {
       if (prev === undefined) {
-        delete process.env.TEST_PLUGIN_ALLOWED;
+        delete process.env.TEST_CONNECTOR_ALLOWED;
       } else {
-        process.env.TEST_PLUGIN_ALLOWED = prev;
+        process.env.TEST_CONNECTOR_ALLOWED = prev;
       }
     }
 
@@ -490,7 +490,7 @@ describe("@bitsentry/plugin-sdk/http", () => {
       message: "Operation deadline exceeded.",
     });
 
-    const err = new PluginHttpError(403, "denied", { attempts: 1 });
+    const err = new ConnectorHttpError(403, "denied", { attempts: 1 });
     expect(err.status).toBe(403);
   });
 

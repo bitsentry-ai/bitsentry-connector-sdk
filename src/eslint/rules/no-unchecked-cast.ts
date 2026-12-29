@@ -578,7 +578,7 @@ export const noUncheckedCastRule: Rule.RuleModule = {
     },
     messages: {
       unchecked:
-        "This cast gives an any or unknown value a real type without checking it. Narrow it with a type guard (for example @bitsentry/plugin-sdk/parsers or a Zod schema) instead.",
+        "This cast gives an any or unknown value a real type without checking it. Narrow it with a type guard (for example @bitsentry/connector-sdk/parsers or a Zod schema) instead.",
     },
     schema: [],
   },

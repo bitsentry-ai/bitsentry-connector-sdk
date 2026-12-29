@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { isJsonSerializableValue, RESERVED_OBJECT_KEYS } from "./json.js";
-import { CURRENT_PLUGIN_CONTRACT_VERSION } from "./runtime.js";
+import { CURRENT_CONNECTOR_CONTRACT_VERSION } from "./runtime.js";
 
 export {
   createDataSourceAuthBuilders,
-  CURRENT_PLUGIN_CONTRACT_VERSION,
-  pluginError,
-  pluginField,
-  pluginSuccess,
+  CURRENT_CONNECTOR_CONTRACT_VERSION,
+  connectorError,
+  connectorField,
+  connectorSuccess,
   type DataSourceAuthBuilders,
-  type PluginFieldOptions,
+  type ConnectorFieldOptions,
 } from "./runtime.js";
 
 const nonEmpty = z.string().min(1);
@@ -17,8 +17,8 @@ const nonEmptyList = z.array(nonEmpty).min(1);
 const positiveInt = z.number().int().positive();
 const recordSchema = z.record(z.string(), z.unknown());
 
-/** Supported field value types for plugin auth, action, and persisted configuration schemas. */
-export const desktopPluginFieldTypeSchema = z.enum([
+/** Supported field value types for connector auth, action, and persisted configuration schemas. */
+export const desktopConnectorFieldTypeSchema = z.enum([
   "string",
   "number",
   "boolean",
@@ -26,13 +26,13 @@ export const desktopPluginFieldTypeSchema = z.enum([
   "string_array",
 ]);
 
-/** Union of supported plugin field value types. */
-export type DesktopPluginFieldType = z.infer<
-  typeof desktopPluginFieldTypeSchema
+/** Union of supported connector field value types. */
+export type DesktopConnectorFieldType = z.infer<
+  typeof desktopConnectorFieldTypeSchema
 >;
 
 function isDefaultValueValid(
-  type: DesktopPluginFieldType,
+  type: DesktopConnectorFieldType,
   value: unknown,
 ): boolean {
   switch (type) {
@@ -51,14 +51,14 @@ function isDefaultValueValid(
   }
 }
 
-/** Schema for a single declared plugin field definition. */
-export const desktopPluginFieldDefinitionSchema = z
+/** Schema for a single declared connector field definition. */
+export const desktopConnectorFieldDefinitionSchema = z
   .strictObject({
     key: nonEmpty,
     label: nonEmpty,
     description: z.string().optional(),
     placeholder: nonEmpty.optional(),
-    type: desktopPluginFieldTypeSchema,
+    type: desktopConnectorFieldTypeSchema,
     required: z.boolean().default(false),
     secret: z.boolean().optional(),
     defaultValue: z.unknown().optional(),
@@ -96,38 +96,38 @@ export const desktopPluginFieldDefinitionSchema = z
     }
   });
 
-/** Declared field definition for plugin auth, action inputs, or persisted config. */
-export type DesktopPluginFieldDefinition = z.infer<
-  typeof desktopPluginFieldDefinitionSchema
+/** Declared field definition for connector auth, action inputs, or persisted config. */
+export type DesktopConnectorFieldDefinition = z.infer<
+  typeof desktopConnectorFieldDefinitionSchema
 >;
 
-/** Risk classification for a plugin action ("read" or "write"). */
-export const desktopPluginActionRiskLevelSchema = z.enum(["read", "write"]);
+/** Risk classification for a connector action ("read" or "write"). */
+export const desktopConnectorActionRiskLevelSchema = z.enum(["read", "write"]);
 
-/** Union of plugin action risk levels. */
-export type DesktopPluginActionRiskLevel = z.infer<
-  typeof desktopPluginActionRiskLevelSchema
+/** Union of connector action risk levels. */
+export type DesktopConnectorActionRiskLevel = z.infer<
+  typeof desktopConnectorActionRiskLevelSchema
 >;
 
-/** Strict schema for a declarative plugin action definition. */
-export const desktopPluginActionDefinitionSchema = z.strictObject({
+/** Strict schema for a declarative connector action definition. */
+export const desktopConnectorActionDefinitionSchema = z.strictObject({
   id: nonEmpty,
   title: nonEmpty,
   description: nonEmpty,
-  riskLevel: desktopPluginActionRiskLevelSchema,
-  fields: z.array(desktopPluginFieldDefinitionSchema),
+  riskLevel: desktopConnectorActionRiskLevelSchema,
+  fields: z.array(desktopConnectorFieldDefinitionSchema),
   referencePath: nonEmpty.optional(),
 });
 
-/** Declarative plugin action definition without executable handler. */
-export type DesktopPluginActionDefinition = z.infer<
-  typeof desktopPluginActionDefinitionSchema
+/** Declarative connector action definition without executable handler. */
+export type DesktopConnectorActionDefinition = z.infer<
+  typeof desktopConnectorActionDefinitionSchema
 >;
 
-/** Strict schema for a plugin's authentication field declarations and required sets. */
-export const desktopPluginAuthSchema = z
+/** Strict schema for a connector's authentication field declarations and required sets. */
+export const desktopConnectorAuthSchema = z
   .strictObject({
-    fields: z.array(desktopPluginFieldDefinitionSchema),
+    fields: z.array(desktopConnectorFieldDefinitionSchema),
     requiredSets: z.array(nonEmptyList).min(1).optional(),
   })
   .superRefine((auth, context) => {
@@ -140,19 +140,19 @@ export const desktopPluginAuthSchema = z
     }
   });
 
-/** Declarative plugin authentication schema. */
-export type DesktopPluginAuth = z.infer<typeof desktopPluginAuthSchema>;
+/** Declarative connector authentication schema. */
+export type DesktopConnectorAuth = z.infer<typeof desktopConnectorAuthSchema>;
 
-/** Identifier schema for a plugin data source type. */
-export const desktopPluginDataSourceTypeSchema = z.string().trim().min(1);
+/** Identifier schema for a connector data source type. */
+export const desktopConnectorDataSourceTypeSchema = z.string().trim().min(1);
 
 /** Data source type identifier string. */
-export type DesktopPluginDataSourceType = z.infer<
-  typeof desktopPluginDataSourceTypeSchema
+export type DesktopConnectorDataSourceType = z.infer<
+  typeof desktopConnectorDataSourceTypeSchema
 >;
 
-/** UI control types for plugin data-source setup fields. */
-export const desktopPluginDataSourceSetupFieldControlSchema = z.enum([
+/** UI control types for connector data-source setup fields. */
+export const desktopConnectorDataSourceSetupFieldControlSchema = z.enum([
   "text",
   "password",
   "multiline_list",
@@ -160,18 +160,18 @@ export const desktopPluginDataSourceSetupFieldControlSchema = z.enum([
 ]);
 
 /** Union of UI control types for data-source setup fields. */
-export type DesktopPluginDataSourceSetupFieldControl = z.infer<
-  typeof desktopPluginDataSourceSetupFieldControlSchema
+export type DesktopConnectorDataSourceSetupFieldControl = z.infer<
+  typeof desktopConnectorDataSourceSetupFieldControlSchema
 >;
 
 /** Strict schema for a data-source setup field definition. */
-export const desktopPluginDataSourceSetupFieldSchema = z.strictObject({
+export const desktopConnectorDataSourceSetupFieldSchema = z.strictObject({
   key: nonEmpty,
   label: nonEmpty,
   placeholder: nonEmpty.optional(),
   description: nonEmpty.optional(),
   required: z.boolean().default(false),
-  control: desktopPluginDataSourceSetupFieldControlSchema.default("text"),
+  control: desktopConnectorDataSourceSetupFieldControlSchema.default("text"),
   defaultValue: nonEmpty.optional(),
   options: z
     .array(z.strictObject({ label: nonEmpty, value: nonEmpty }))
@@ -180,12 +180,12 @@ export const desktopPluginDataSourceSetupFieldSchema = z.strictObject({
 });
 
 /** Data-source setup field definition. */
-export type DesktopPluginDataSourceSetupField = z.infer<
-  typeof desktopPluginDataSourceSetupFieldSchema
+export type DesktopConnectorDataSourceSetupField = z.infer<
+  typeof desktopConnectorDataSourceSetupFieldSchema
 >;
 
 /** Strict schema for optional data-source OAuth metadata. */
-export const desktopPluginDataSourceOauthSchema = z.strictObject({
+export const desktopConnectorDataSourceOauthSchema = z.strictObject({
   envClientIdName: nonEmpty.optional(),
   envClientSecretName: nonEmpty.optional(),
   envRedirectUriName: nonEmpty.optional(),
@@ -195,24 +195,25 @@ export const desktopPluginDataSourceOauthSchema = z.strictObject({
 });
 
 /** Data-source OAuth configuration metadata. */
-export type DesktopPluginDataSourceOauth = z.infer<
-  typeof desktopPluginDataSourceOauthSchema
+export type DesktopConnectorDataSourceOauth = z.infer<
+  typeof desktopConnectorDataSourceOauthSchema
 >;
 
-/** Plugin category enum; data_source is currently the sole supported category. */
-export const desktopPluginTypeSchema = z.enum(["data_source"]);
+/** Connector category enum; data_source is currently the sole supported category. */
+export const desktopConnectorTypeSchema = z.enum(["data_source"]);
 
-/** Plugin category type. */
-export type DesktopPluginType = z.infer<typeof desktopPluginTypeSchema>;
+/** Connector category type. */
+export type DesktopConnectorType = z.infer<typeof desktopConnectorTypeSchema>;
 
-/** Default plugin category applied when omitted from a descriptor. */
-export const DEFAULT_DESKTOP_PLUGIN_TYPE: DesktopPluginType = "data_source";
+/** Default connector category applied when omitted from a descriptor. */
+export const DEFAULT_DESKTOP_CONNECTOR_TYPE: DesktopConnectorType =
+  "data_source";
 
-/** Serializable plugin-owned persistence vocabulary. No provider IDs live here. */
-export const desktopPluginPersistenceSchema = z
+/** Serializable connector-owned persistence vocabulary. No provider IDs live here. */
+export const desktopConnectorPersistenceSchema = z
   .strictObject({
     configVersion: positiveInt,
-    configFields: z.array(desktopPluginFieldDefinitionSchema),
+    configFields: z.array(desktopConnectorFieldDefinitionSchema),
     destinationField: nonEmpty,
     resources: z.array(
       z.strictObject({
@@ -257,90 +258,92 @@ export const desktopPluginPersistenceSchema = z
     );
   });
 
-/** Serializable plugin-owned persistence metadata. */
-export type DesktopPluginPersistence = z.infer<
-  typeof desktopPluginPersistenceSchema
+/** Serializable connector-owned persistence metadata. */
+export type DesktopConnectorPersistence = z.infer<
+  typeof desktopConnectorPersistenceSchema
 >;
 
-/** Strict schema for plugin descriptor metadata (contract version, persistence, dataSource). */
-export const desktopPluginDescriptorMetadataSchema = z.strictObject({
+/** Strict schema for connector descriptor metadata (contract version, persistence, dataSource). */
+export const desktopConnectorDescriptorMetadataSchema = z.strictObject({
   contractVersion: positiveInt.optional(),
-  persistence: desktopPluginPersistenceSchema.optional(),
+  persistence: desktopConnectorPersistenceSchema.optional(),
   dataSource: z
     .strictObject({
-      sourceType: desktopPluginDataSourceTypeSchema,
-      setupFields: z.array(desktopPluginDataSourceSetupFieldSchema).default([]),
-      oauth: desktopPluginDataSourceOauthSchema.optional(),
+      sourceType: desktopConnectorDataSourceTypeSchema,
+      setupFields: z
+        .array(desktopConnectorDataSourceSetupFieldSchema)
+        .default([]),
+      oauth: desktopConnectorDataSourceOauthSchema.optional(),
     })
     .optional(),
 });
 
-/** Plugin descriptor metadata. */
-export type DesktopPluginDescriptorMetadata = z.infer<
-  typeof desktopPluginDescriptorMetadataSchema
+/** Connector descriptor metadata. */
+export type DesktopConnectorDescriptorMetadata = z.infer<
+  typeof desktopConnectorDescriptorMetadataSchema
 >;
 
-/** Strict schema for a serializable desktop plugin descriptor. */
-export const desktopPluginDescriptorSchema = z.strictObject({
+/** Strict schema for a serializable desktop connector descriptor. */
+export const desktopConnectorDescriptorSchema = z.strictObject({
   id: nonEmpty,
   name: nonEmpty,
   version: nonEmpty,
   description: nonEmpty,
-  type: desktopPluginTypeSchema.default(DEFAULT_DESKTOP_PLUGIN_TYPE),
+  type: desktopConnectorTypeSchema.default(DEFAULT_DESKTOP_CONNECTOR_TYPE),
   referenceRepositoryPath: nonEmpty.optional(),
-  metadata: desktopPluginDescriptorMetadataSchema.optional(),
-  auth: desktopPluginAuthSchema,
-  actions: z.array(desktopPluginActionDefinitionSchema),
+  metadata: desktopConnectorDescriptorMetadataSchema.optional(),
+  auth: desktopConnectorAuthSchema,
+  actions: z.array(desktopConnectorActionDefinitionSchema),
 });
 
-/** Serializable desktop plugin descriptor. */
-export type DesktopPluginDescriptor = z.infer<
-  typeof desktopPluginDescriptorSchema
+/** Serializable desktop connector descriptor. */
+export type DesktopConnectorDescriptor = z.infer<
+  typeof desktopConnectorDescriptorSchema
 >;
 
-/** Schema for installing a desktop plugin from a base64 artifact. */
-export const desktopPluginInstallFromArtifactRequestSchema = z.object({
+/** Schema for installing a desktop connector from a base64 artifact. */
+export const desktopConnectorInstallFromArtifactRequestSchema = z.object({
   artifactBase64: nonEmpty,
   installRoot: nonEmpty.optional(),
 });
 
-/** Request payload for installing a plugin from an artifact. */
-export type DesktopPluginInstallFromArtifactRequest = z.infer<
-  typeof desktopPluginInstallFromArtifactRequestSchema
+/** Request payload for installing a connector from an artifact. */
+export type DesktopConnectorInstallFromArtifactRequest = z.infer<
+  typeof desktopConnectorInstallFromArtifactRequestSchema
 >;
 
-/** Schema for the result of installing a desktop plugin from an artifact. */
-export const desktopPluginInstallFromArtifactResultSchema = z.object({
-  pluginId: nonEmpty,
+/** Schema for the result of installing a desktop connector from an artifact. */
+export const desktopConnectorInstallFromArtifactResultSchema = z.object({
+  connectorId: nonEmpty,
   installedPath: nonEmpty,
   extractedEntryPath: nonEmpty,
-  descriptor: desktopPluginDescriptorSchema,
+  descriptor: desktopConnectorDescriptorSchema,
 });
 
-/** Result payload for installing a plugin from an artifact. */
-export type DesktopPluginInstallFromArtifactResult = z.infer<
-  typeof desktopPluginInstallFromArtifactResultSchema
+/** Result payload for installing a connector from an artifact. */
+export type DesktopConnectorInstallFromArtifactResult = z.infer<
+  typeof desktopConnectorInstallFromArtifactResultSchema
 >;
 
-/** Schema for a plugin action execution request (connectionConfig remains strict). */
-export const desktopPluginExecutionRequestSchema = z.object({
+/** Schema for a connector action execution request (connectionConfig remains strict). */
+export const desktopConnectorExecutionRequestSchema = z.object({
   connectionConfig: z
     .strictObject({ version: positiveInt, value: recordSchema })
     .optional(),
-  pluginId: nonEmpty,
+  connectorId: nonEmpty,
   actionId: nonEmpty,
   auth: recordSchema.optional().default({}),
   input: recordSchema.optional().default({}),
 });
 
-/** Plugin action execution request payload. */
-export type DesktopPluginExecutionRequest = z.infer<
-  typeof desktopPluginExecutionRequestSchema
+/** Connector action execution request payload. */
+export type DesktopConnectorExecutionRequest = z.infer<
+  typeof desktopConnectorExecutionRequestSchema
 >;
 
-/** Schema for a normalized plugin action execution result. */
-export const desktopPluginExecutionResultSchema = z.object({
-  pluginId: nonEmpty,
+/** Schema for a normalized connector action execution result. */
+export const desktopConnectorExecutionResultSchema = z.object({
+  connectorId: nonEmpty,
   actionId: nonEmpty,
   ok: z.boolean(),
   status: z.number().int().nonnegative(),
@@ -348,74 +351,74 @@ export const desktopPluginExecutionResultSchema = z.object({
   data: z.unknown().optional(),
 });
 
-/** Normalized plugin action execution result returned by the host. */
-export type DesktopPluginExecutionResult = z.infer<
-  typeof desktopPluginExecutionResultSchema
+/** Normalized connector action execution result returned by the host. */
+export type DesktopConnectorExecutionResult = z.infer<
+  typeof desktopConnectorExecutionResultSchema
 >;
 
-/** Metadata describing where a plugin was installed on disk. */
-export type DesktopPluginInstallResult = {
-  pluginId: string;
+/** Metadata describing where a connector was installed on disk. */
+export type DesktopConnectorInstallResult = {
+  connectorId: string;
   installedPath: string;
   extractedEntryPath: string;
 };
 
-/** Host context passed to plugin code handlers at runtime. */
-export type DesktopPluginCodeHostContext = {
-  pluginRoot: string;
+/** Host context passed to connector code handlers at runtime. */
+export type DesktopConnectorCodeHostContext = {
+  connectorRoot: string;
   entryPath: string;
-  localPluginDirectories: string[];
-  reloadPlugins(): Promise<void>;
+  localConnectorDirectories: string[];
+  reloadConnectors(): Promise<void>;
 };
 
 /**
  * Non-serializable execution metadata supplied by the desktop host while an
- * action is running. All fields are optional so plugins compiled against
+ * action is running. All fields are optional so connectors compiled against
  * earlier SDK versions remain compatible with hosts that do not provide an
  * operation context.
  */
-export type DesktopPluginOperationContext = {
+export type DesktopConnectorOperationContext = {
   /** Aborts when the parent runbook, agent, or host operation is cancelled. */
   signal?: AbortSignal;
   /** Absolute Unix timestamp in milliseconds at which the host will time out. */
   deadlineAt?: number;
-  /** Correlates plugin-side diagnostics with the parent execution. */
+  /** Correlates connector-side diagnostics with the parent execution. */
   executionId?: string;
 };
 
-/** Runtime context passed to a plugin action execute handler. */
-export type DesktopPluginCodeActionContext = {
+/** Runtime context passed to a connector action execute handler. */
+export type DesktopConnectorCodeActionContext = {
   /** Host-validated non-secret configuration of the selected connection. */
   config?: Record<string, unknown>;
-  pluginId: string;
+  connectorId: string;
   actionId: string;
   auth: Record<string, unknown>;
   input: Record<string, unknown>;
-  host: DesktopPluginCodeHostContext;
-  operation?: DesktopPluginOperationContext;
+  host: DesktopConnectorCodeHostContext;
+  operation?: DesktopConnectorOperationContext;
 };
 
-/** Result returned by a plugin action handler. Requires explicit ok so errors never default to success. */
-export type DesktopPluginCodeActionHandlerResult = {
+/** Result returned by a connector action handler. Requires explicit ok so errors never default to success. */
+export type DesktopConnectorCodeActionHandlerResult = {
   ok: boolean;
   status: number;
   summary: string;
   data?: unknown;
 };
 
-/** Alias for DesktopPluginCodeActionHandlerResult. */
-export type DesktopPluginCodeActionResult =
-  DesktopPluginCodeActionHandlerResult;
+/** Alias for DesktopConnectorCodeActionHandlerResult. */
+export type DesktopConnectorCodeActionResult =
+  DesktopConnectorCodeActionHandlerResult;
 
-/** Executable handler signature for a desktop code plugin action. */
-export type DesktopPluginCodeActionHandler = (
-  context: DesktopPluginCodeActionContext,
+/** Executable handler signature for a desktop code connector action. */
+export type DesktopConnectorCodeActionHandler = (
+  context: DesktopConnectorCodeActionContext,
 ) =>
-  | DesktopPluginCodeActionHandlerResult
-  | Promise<DesktopPluginCodeActionHandlerResult>;
+  | DesktopConnectorCodeActionHandlerResult
+  | Promise<DesktopConnectorCodeActionHandlerResult>;
 
-/** Schema for persisted data-source setup produced by a plugin's resolveSetup hook. */
-export const desktopPluginPersistedDataSourceSetupSchema = z.object({
+/** Schema for persisted data-source setup produced by a connector's resolveSetup hook. */
+export const desktopConnectorPersistedDataSourceSetupSchema = z.object({
   accessTokenRef: z.string().optional(),
   refreshTokenRef: z.string().optional(),
   expiresAt: z.string().nullable().optional(),
@@ -424,12 +427,12 @@ export const desktopPluginPersistedDataSourceSetupSchema = z.object({
 });
 
 /** Persisted data-source setup record. */
-export type DesktopPluginPersistedDataSourceSetup = z.infer<
-  typeof desktopPluginPersistedDataSourceSetupSchema
+export type DesktopConnectorPersistedDataSourceSetup = z.infer<
+  typeof desktopConnectorPersistedDataSourceSetupSchema
 >;
 
 /** Schema for a stored data-source record supplied to buildAuth hooks. */
-export const desktopPluginDataSourceRecordSchema = z.object({
+export const desktopConnectorDataSourceRecordSchema = z.object({
   id: z.string().optional(),
   sourceType: nonEmpty,
   name: z.string().optional(),
@@ -441,46 +444,46 @@ export const desktopPluginDataSourceRecordSchema = z.object({
 });
 
 /** Stored data-source record supplied to buildAuth hooks. */
-export type DesktopPluginDataSourceRecord = z.infer<
-  typeof desktopPluginDataSourceRecordSchema
+export type DesktopConnectorDataSourceRecord = z.infer<
+  typeof desktopConnectorDataSourceRecordSchema
 >;
 
-/** Context passed to a plugin's dataSource.resolveSetup hook. */
-export type DesktopPluginResolveDataSourceSetupContext = {
-  pluginId: string;
+/** Context passed to a connector's dataSource.resolveSetup hook. */
+export type DesktopConnectorResolveDataSourceSetupContext = {
+  connectorId: string;
   setupValues: Record<string, unknown>;
-  host: DesktopPluginCodeHostContext;
+  host: DesktopConnectorCodeHostContext;
 };
 
-/** Context passed to a plugin's dataSource.buildAuth hook. */
-export type DesktopPluginBuildDataSourceAuthContext = {
-  pluginId: string;
-  source: DesktopPluginDataSourceRecord;
-  host: DesktopPluginCodeHostContext;
+/** Context passed to a connector's dataSource.buildAuth hook. */
+export type DesktopConnectorBuildDataSourceAuthContext = {
+  connectorId: string;
+  source: DesktopConnectorDataSourceRecord;
+  host: DesktopConnectorCodeHostContext;
 };
 
-/** Context passed to a plugin's dataSource.buildProbeAuth hook. */
-export type DesktopPluginBuildDataSourceProbeAuthContext = {
-  pluginId: string;
-  persistedSetup: DesktopPluginPersistedDataSourceSetup;
-  host: DesktopPluginCodeHostContext;
+/** Context passed to a connector's dataSource.buildProbeAuth hook. */
+export type DesktopConnectorBuildDataSourceProbeAuthContext = {
+  connectorId: string;
+  persistedSetup: DesktopConnectorPersistedDataSourceSetup;
+  host: DesktopConnectorCodeHostContext;
 };
 
 /** Handler that normalizes setup form values into a persisted data-source setup. */
-export type DesktopPluginResolveDataSourceSetupHandler = (
-  context: DesktopPluginResolveDataSourceSetupContext,
+export type DesktopConnectorResolveDataSourceSetupHandler = (
+  context: DesktopConnectorResolveDataSourceSetupContext,
 ) =>
-  | DesktopPluginPersistedDataSourceSetup
-  | Promise<DesktopPluginPersistedDataSourceSetup>;
+  | DesktopConnectorPersistedDataSourceSetup
+  | Promise<DesktopConnectorPersistedDataSourceSetup>;
 
 /** Handler that maps a stored data-source record into action auth fields. */
-export type DesktopPluginBuildDataSourceAuthHandler = (
-  context: DesktopPluginBuildDataSourceAuthContext,
+export type DesktopConnectorBuildDataSourceAuthHandler = (
+  context: DesktopConnectorBuildDataSourceAuthContext,
 ) => Record<string, unknown> | Promise<Record<string, unknown>>;
 
 /** Handler that maps a persisted setup into probe auth fields before saving. */
-export type DesktopPluginBuildDataSourceProbeAuthHandler = (
-  context: DesktopPluginBuildDataSourceProbeAuthContext,
+export type DesktopConnectorBuildDataSourceProbeAuthHandler = (
+  context: DesktopConnectorBuildDataSourceProbeAuthContext,
 ) => Record<string, unknown> | Promise<Record<string, unknown>>;
 
 function fn<T>(name: string): z.ZodCustom<T, T> {
@@ -490,37 +493,39 @@ function fn<T>(name: string): z.ZodCustom<T, T> {
   );
 }
 
-/** Strict schema for executable data-source hooks on a desktop code plugin. */
-export const desktopCodePluginDataSourceSchema = z.strictObject({
+/** Strict schema for executable data-source hooks on a desktop code connector. */
+export const desktopCodeConnectorDataSourceSchema = z.strictObject({
   resolveSetup:
-    fn<DesktopPluginResolveDataSourceSetupHandler>("resolveSetup").optional(),
+    fn<DesktopConnectorResolveDataSourceSetupHandler>(
+      "resolveSetup",
+    ).optional(),
   buildAuth:
-    fn<DesktopPluginBuildDataSourceAuthHandler>("buildAuth").optional(),
+    fn<DesktopConnectorBuildDataSourceAuthHandler>("buildAuth").optional(),
   buildProbeAuth:
-    fn<DesktopPluginBuildDataSourceProbeAuthHandler>(
+    fn<DesktopConnectorBuildDataSourceProbeAuthHandler>(
       "buildProbeAuth",
     ).optional(),
   probeProjectIdentity: z.enum(["id", "slug"]).optional(),
 });
 
-/** Executable data-source hook definitions on a desktop code plugin. */
-export type DesktopCodePluginDataSource = z.infer<
-  typeof desktopCodePluginDataSourceSchema
+/** Executable data-source hook definitions on a desktop code connector. */
+export type DesktopCodeConnectorDataSource = z.infer<
+  typeof desktopCodeConnectorDataSourceSchema
 >;
 
-/** Strict schema for an executable action on a desktop code plugin. */
-export const desktopCodePluginActionSchema = z.strictObject({
-  ...desktopPluginActionDefinitionSchema.shape,
-  execute: fn<DesktopPluginCodeActionHandler>("execute"),
+/** Strict schema for an executable action on a desktop code connector. */
+export const desktopCodeConnectorActionSchema = z.strictObject({
+  ...desktopConnectorActionDefinitionSchema.shape,
+  execute: fn<DesktopConnectorCodeActionHandler>("execute"),
 });
 
-/** Executable action on a desktop code plugin. */
-export type DesktopCodePluginAction = z.infer<
-  typeof desktopCodePluginActionSchema
+/** Executable action on a desktop code connector. */
+export type DesktopCodeConnectorAction = z.infer<
+  typeof desktopCodeConnectorActionSchema
 >;
 
-/** Pure validation/upgrades run inside the plugin runtime, without database access. */
-export interface DesktopPluginPersistenceHandlers {
+/** Pure validation/upgrades run inside the connector runtime, without database access. */
+export interface DesktopConnectorPersistenceHandlers {
   validateConfig: (config: Record<string, unknown>) => Record<string, unknown>;
   upgradeConfig?: (input: {
     version: number;
@@ -536,71 +541,73 @@ export interface DesktopPluginPersistenceHandlers {
   }) => unknown;
 }
 
-/** Strict schema for executable persistence handlers on a desktop code plugin. */
-export const desktopCodePluginPersistenceSchema = z.strictObject({
+/** Strict schema for executable persistence handlers on a desktop code connector. */
+export const desktopCodeConnectorPersistenceSchema = z.strictObject({
   validateConfig:
-    fn<DesktopPluginPersistenceHandlers["validateConfig"]>("validateConfig"),
+    fn<DesktopConnectorPersistenceHandlers["validateConfig"]>("validateConfig"),
   upgradeConfig:
-    fn<NonNullable<DesktopPluginPersistenceHandlers["upgradeConfig"]>>(
+    fn<NonNullable<DesktopConnectorPersistenceHandlers["upgradeConfig"]>>(
       "upgradeConfig",
     ).optional(),
   validateResourceState: fn<
-    DesktopPluginPersistenceHandlers["validateResourceState"]
+    DesktopConnectorPersistenceHandlers["validateResourceState"]
   >("validateResourceState"),
 });
 
-/** Strict schema for a complete executable desktop code plugin module. */
-export const desktopCodePluginSchema = z.strictObject({
-  ...desktopPluginDescriptorSchema.omit({ actions: true }).shape,
-  actions: z.array(desktopCodePluginActionSchema),
-  dataSource: desktopCodePluginDataSourceSchema.optional(),
-  persistence: desktopCodePluginPersistenceSchema.optional(),
+/** Strict schema for a complete executable desktop code connector module. */
+export const desktopCodeConnectorSchema = z.strictObject({
+  ...desktopConnectorDescriptorSchema.omit({ actions: true }).shape,
+  actions: z.array(desktopCodeConnectorActionSchema),
+  dataSource: desktopCodeConnectorDataSourceSchema.optional(),
+  persistence: desktopCodeConnectorPersistenceSchema.optional(),
 });
 
-/** Complete executable desktop code plugin definition. */
-export type DesktopCodePlugin = z.infer<typeof desktopCodePluginSchema>;
+/** Complete executable desktop code connector definition. */
+export type DesktopCodeConnector = z.infer<typeof desktopCodeConnectorSchema>;
 
-/** Strips executable handlers from a DesktopCodePlugin and returns a validated serializable descriptor. */
-export function toPluginDescriptor(
-  plugin: DesktopCodePlugin,
-): DesktopPluginDescriptor {
-  return desktopPluginDescriptorSchema.parse({
-    id: plugin.id,
-    name: plugin.name,
-    version: plugin.version,
-    description: plugin.description,
-    type: plugin.type,
-    referenceRepositoryPath: plugin.referenceRepositoryPath,
-    metadata: plugin.metadata,
-    auth: plugin.auth,
-    actions: plugin.actions.map(({ execute: _execute, ...action }) => action),
+/** Strips executable handlers from a DesktopCodeConnector and returns a validated serializable descriptor. */
+export function toConnectorDescriptor(
+  connector: DesktopCodeConnector,
+): DesktopConnectorDescriptor {
+  return desktopConnectorDescriptorSchema.parse({
+    id: connector.id,
+    name: connector.name,
+    version: connector.version,
+    description: connector.description,
+    type: connector.type,
+    referenceRepositoryPath: connector.referenceRepositoryPath,
+    metadata: connector.metadata,
+    auth: connector.auth,
+    actions: connector.actions.map(
+      ({ execute: _execute, ...action }) => action,
+    ),
   });
 }
 
 /**
- * Verifies that a plugin descriptor's optional metadata.contractVersion does
+ * Verifies that a connector descriptor's optional metadata.contractVersion does
  * not exceed the host's supported contract version.
  */
-export function assertSupportedPluginContractVersion(
-  descriptor: DesktopPluginDescriptor,
-  maxSupportedVersion = CURRENT_PLUGIN_CONTRACT_VERSION,
+export function assertSupportedConnectorContractVersion(
+  descriptor: DesktopConnectorDescriptor,
+  maxSupportedVersion = CURRENT_CONNECTOR_CONTRACT_VERSION,
 ): void {
   const declared = descriptor.metadata?.contractVersion;
   if (declared !== undefined && declared > maxSupportedVersion) {
     throw new Error(
-      `Plugin "${descriptor.id}" requires contract version ${String(declared)}, but this host supports up to ${String(maxSupportedVersion)}. Update BitSentry Desktop.`,
+      `Connector "${descriptor.id}" requires contract version ${String(declared)}, but this host supports up to ${String(maxSupportedVersion)}. Update BitSentry Desktop.`,
     );
   }
 }
 
-/** Options controlling plugin input schema strictness. */
-export type BuildPluginInputSchemaOptions = {
+/** Options controlling connector input schema strictness. */
+export type BuildConnectorInputSchemaOptions = {
   /** When true, rejects unknown keys (matching host write validation). Defaults to false (looseObject). */
   strict?: boolean;
 };
 
 function buildSingleFieldSchema(
-  field: DesktopPluginFieldDefinition,
+  field: DesktopConnectorFieldDefinition,
 ): z.ZodType {
   let schema: z.ZodType;
   switch (field.type) {
@@ -642,13 +649,13 @@ function buildSingleFieldSchema(
 }
 
 /**
- * Builds a Zod object schema for a plugin action's fields, matching host input
+ * Builds a Zod object schema for a connector action's fields, matching host input
  * validation semantics (looseObject by default, or strictObject when strict is
  * true), with fresh cloned defaults per parse and reserved-key rejection.
  */
-export function buildPluginInputSchema(
-  fields: readonly DesktopPluginFieldDefinition[],
-  options?: BuildPluginInputSchemaOptions,
+export function buildConnectorInputSchema(
+  fields: readonly DesktopConnectorFieldDefinition[],
+  options?: BuildConnectorInputSchemaOptions,
 ): z.ZodType<Record<string, unknown>> {
   const shape: Record<string, z.ZodType> = {};
   const seenKeys = new Set<string>();
@@ -673,7 +680,7 @@ export function buildPluginInputSchema(
         context.addIssue({
           code: "custom",
           path: [key],
-          message: `Reserved object key "${key}" is not allowed in plugin input.`,
+          message: `Reserved object key "${key}" is not allowed in connector input.`,
         });
       }
     }
@@ -709,17 +716,17 @@ const DESTRUCTIVE_VERBS = wordSet(`
 
 const MIN_DESTRUCTIVE_DESCRIPTION_LENGTH = 10;
 
-/** Single safety violation found in a plugin manifest/descriptor. */
-export type PluginManifestSafetyIssue = {
+/** Single safety violation found in a connector manifest/descriptor. */
+export type ConnectorManifestSafetyIssue = {
   code: string;
   path: string;
   message: string;
 };
 
-/** Result returned by validatePluginManifestSafety. */
-export type PluginManifestSafetyResult = {
+/** Result returned by validateConnectorManifestSafety. */
+export type ConnectorManifestSafetyResult = {
   ok: boolean;
-  issues: PluginManifestSafetyIssue[];
+  issues: ConnectorManifestSafetyIssue[];
 };
 
 function tokenizeActionId(actionId: string): string[] {
@@ -767,7 +774,7 @@ function hasDestructiveVerb(tokens: readonly string[]): boolean {
 type ReportIssue = (code: string, path: string, message: string) => void;
 
 function checkFieldKeys(
-  fields: readonly DesktopPluginFieldDefinition[],
+  fields: readonly DesktopConnectorFieldDefinition[],
   basePath: string,
   report: ReportIssue,
 ): void {
@@ -792,7 +799,7 @@ function checkFieldKeys(
 }
 
 function checkActionSafety(
-  action: DesktopPluginActionDefinition,
+  action: DesktopConnectorActionDefinition,
   index: number,
   report: ReportIssue,
 ): void {
@@ -821,9 +828,9 @@ function checkActionSafety(
 }
 
 function checkPersistenceSafety(
-  descriptor: DesktopPluginDescriptor,
+  descriptor: DesktopConnectorDescriptor,
   authKeys: ReadonlySet<string>,
-  actionsById: ReadonlyMap<string, DesktopPluginActionDefinition>,
+  actionsById: ReadonlyMap<string, DesktopConnectorActionDefinition>,
   report: ReportIssue,
 ): void {
   const persistence = descriptor.metadata?.persistence;
@@ -868,10 +875,10 @@ function checkPersistenceSafety(
  * CRUD/mutation riskLevel enforcement, destructive write descriptions, and
  * persistence-to-auth isolation.
  */
-export function validatePluginManifestSafety(
-  descriptor: DesktopPluginDescriptor,
-): PluginManifestSafetyResult {
-  const issues: PluginManifestSafetyIssue[] = [];
+export function validateConnectorManifestSafety(
+  descriptor: DesktopConnectorDescriptor,
+): ConnectorManifestSafetyResult {
+  const issues: ConnectorManifestSafetyIssue[] = [];
   const report: ReportIssue = (code, path, message) => {
     issues.push({ code, path, message });
   };
@@ -892,7 +899,7 @@ export function validatePluginManifestSafety(
     }
   }
 
-  const actionsById = new Map<string, DesktopPluginActionDefinition>();
+  const actionsById = new Map<string, DesktopConnectorActionDefinition>();
   for (const [index, action] of descriptor.actions.entries()) {
     if (actionsById.has(action.id)) {
       report(
@@ -912,17 +919,17 @@ export function validatePluginManifestSafety(
 
 /**
  * Throws an Error summarizing every manifest safety violation when
- * validatePluginManifestSafety fails.
+ * validateConnectorManifestSafety fails.
  */
-export function assertPluginManifestSafety(
-  descriptor: DesktopPluginDescriptor,
+export function assertConnectorManifestSafety(
+  descriptor: DesktopConnectorDescriptor,
 ): void {
-  const result = validatePluginManifestSafety(descriptor);
+  const result = validateConnectorManifestSafety(descriptor);
   if (!result.ok) {
     const summary = result.issues
       .map((issue) => `[${issue.code}] ${issue.path}: ${issue.message}`)
       .join("; ");
-    throw new Error(`Plugin manifest safety check failed: ${summary}`);
+    throw new Error(`Connector manifest safety check failed: ${summary}`);
   }
 }
 

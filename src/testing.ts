@@ -1,7 +1,7 @@
 import type {
-  DesktopPluginCodeActionContext,
-  DesktopPluginCodeHostContext,
-  DesktopPluginOperationContext,
+  DesktopConnectorCodeActionContext,
+  DesktopConnectorCodeHostContext,
+  DesktopConnectorOperationContext,
 } from "./index.js";
 import { sleepWithSignal, toAbortError } from "./abort.js";
 
@@ -9,15 +9,15 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 /** Overrides for createTestOperationContext. */
 export type TestOperationContextOverrides =
-  Partial<DesktopPluginOperationContext> & {
+  Partial<DesktopConnectorOperationContext> & {
     /** Convenience relative deadline offset in milliseconds from now. */
     timeoutMs?: number;
   };
 
-/** Creates a DesktopPluginOperationContext suitable for deterministic plugin unit tests. */
+/** Creates a DesktopConnectorOperationContext suitable for deterministic connector unit tests. */
 export function createTestOperationContext(
   overrides?: TestOperationContextOverrides,
-): DesktopPluginOperationContext {
+): DesktopConnectorOperationContext {
   const deadlineAt =
     overrides?.deadlineAt ?? Date.now() + (overrides?.timeoutMs ?? 30_000);
   return {
@@ -27,24 +27,24 @@ export function createTestOperationContext(
   };
 }
 
-/** Creates a DesktopPluginCodeHostContext suitable for plugin unit tests. */
+/** Creates a DesktopConnectorCodeHostContext suitable for connector unit tests. */
 export function createTestHostContext(
-  overrides?: Partial<DesktopPluginCodeHostContext>,
-): DesktopPluginCodeHostContext {
+  overrides?: Partial<DesktopConnectorCodeHostContext>,
+): DesktopConnectorCodeHostContext {
   return {
-    pluginRoot: overrides?.pluginRoot ?? "/tmp/test-plugin",
-    entryPath: overrides?.entryPath ?? "/tmp/test-plugin/dist/index.js",
-    localPluginDirectories: overrides?.localPluginDirectories ?? [],
-    reloadPlugins: overrides?.reloadPlugins ?? (() => Promise.resolve()),
+    connectorRoot: overrides?.connectorRoot ?? "/tmp/test-connector",
+    entryPath: overrides?.entryPath ?? "/tmp/test-connector/dist/index.js",
+    localConnectorDirectories: overrides?.localConnectorDirectories ?? [],
+    reloadConnectors: overrides?.reloadConnectors ?? (() => Promise.resolve()),
   };
 }
 
-/** Creates a complete DesktopPluginCodeActionContext with sensible test defaults. */
+/** Creates a complete DesktopConnectorCodeActionContext with sensible test defaults. */
 export function createTestActionContext(
-  overrides?: Partial<DesktopPluginCodeActionContext>,
-): DesktopPluginCodeActionContext {
+  overrides?: Partial<DesktopConnectorCodeActionContext>,
+): DesktopConnectorCodeActionContext {
   return {
-    pluginId: overrides?.pluginId ?? "test-plugin",
+    connectorId: overrides?.connectorId ?? "test-connector",
     actionId: overrides?.actionId ?? "test_action",
     auth: overrides?.auth ?? {},
     config: overrides?.config,

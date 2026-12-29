@@ -1,5 +1,5 @@
-import { createPluginEslintConfig } from "./dist/esm/eslint/index.js";
+import { createConnectorEslintConfig } from "./dist/esm/eslint/index.js";
 
-export default createPluginEslintConfig({
+export default createConnectorEslintConfig({
   tsconfigRootDir: import.meta.dirname,
 });

@@ -1,7 +1,7 @@
 import type {
-  DesktopCodePluginAction,
-  DesktopPluginCodeActionContext,
-  DesktopPluginCodeActionHandlerResult,
+  DesktopCodeConnectorAction,
+  DesktopConnectorCodeActionContext,
+  DesktopConnectorCodeActionHandlerResult,
 } from "./index.js";
 import {
   collectSecrets,
@@ -16,7 +16,7 @@ import {
   readStringArray,
   requireString,
 } from "./parsers.js";
-import { pluginField, pluginSuccess } from "./runtime.js";
+import { connectorField, connectorSuccess } from "./runtime.js";
 
 /** Normalized OAuth token response returned by PKCE exchange and refresh actions. */
 export type NormalizedOAuthTokenResponse = {
@@ -26,13 +26,13 @@ export type NormalizedOAuthTokenResponse = {
   scope?: string;
 };
 
-/** Options configuring createPkceOAuthActions for an OAuth 2.0 PKCE provider plugin. */
+/** Options configuring createPkceOAuthActions for an OAuth 2.0 PKCE provider connector. */
 export type CreatePkceOAuthActionsOptions = {
   /** Human-readable provider display name (for example "Sentry" or "PostHog"). */
   providerName: string;
-  /** Resolves the OAuth authorize endpoint URL from plugin auth. */
+  /** Resolves the OAuth authorize endpoint URL from connector auth. */
   resolveAuthorizeUrl: (auth: Record<string, unknown>) => string;
-  /** Resolves the OAuth token endpoint URL from plugin auth. */
+  /** Resolves the OAuth token endpoint URL from connector auth. */
   resolveTokenUrl: (auth: Record<string, unknown>) => string;
   /** Optional custom error formatter for failed token HTTP responses. */
   formatError?: (
@@ -107,13 +107,13 @@ function assertHttpsOAuthUrl(
 
 async function runTokenGrant(
   options: CreatePkceOAuthActionsOptions,
-  context: DesktopPluginCodeActionContext,
+  context: DesktopConnectorCodeActionContext,
   buildGrant: (
     input: Record<string, unknown>,
   ) => readonly [Record<string, string>, readonly string[]],
   label: string,
   summary: string,
-): Promise<DesktopPluginCodeActionHandlerResult> {
+): Promise<DesktopConnectorCodeActionHandlerResult> {
   const clientId = requireString(context.input.clientId, "clientId");
   const clientSecret = readOptionalString(context.input.clientSecret);
   const [grantParams, extraSecrets] = buildGrant(context.input);
@@ -147,29 +147,29 @@ async function runTokenGrant(
       defaultFormatOAuthError(options.providerName, result, secrets),
     );
   }
-  return pluginSuccess(
+  return connectorSuccess(
     summary,
     normalizeTokenResponse(options.providerName, result.data),
   );
 }
 
 /**
- * Creates the standard PKCE OAuth 2.0 plugin actions (build_authorize_url,
+ * Creates the standard PKCE OAuth 2.0 connector actions (build_authorize_url,
  * exchange_code_for_token, and refresh_token) with secret redaction,
  * non-retried token POSTs, and normalized token responses.
  */
 export function createPkceOAuthActions(
   options: CreatePkceOAuthActionsOptions,
-): DesktopCodePluginAction[] {
+): DesktopCodeConnectorAction[] {
   const { providerName } = options;
-  const clientIdField = pluginField("clientId", "Client ID", {
+  const clientIdField = connectorField("clientId", "Client ID", {
     required: true,
   });
-  const clientSecretField = pluginField("clientSecret", "Client secret", {
+  const clientSecretField = connectorField("clientSecret", "Client secret", {
     defaultValue: "",
     secret: true,
   });
-  const redirectUriField = pluginField("redirectUri", "Redirect URI", {
+  const redirectUriField = connectorField("redirectUri", "Redirect URI", {
     required: true,
   });
 
@@ -182,12 +182,12 @@ export function createPkceOAuthActions(
       fields: [
         clientIdField,
         redirectUriField,
-        pluginField("scopes", "Scopes", {
+        connectorField("scopes", "Scopes", {
           type: "string_array",
           defaultValue: [],
         }),
-        pluginField("state", "State", { required: true }),
-        pluginField("codeChallenge", "Code challenge", { required: true }),
+        connectorField("state", "State", { required: true }),
+        connectorField("codeChallenge", "Code challenge", { required: true }),
       ],
       execute({ auth, input }) {
         const url = assertHttpsOAuthUrl(
@@ -211,7 +211,7 @@ export function createPkceOAuthActions(
           requireString(input.codeChallenge, "codeChallenge"),
         );
         set("code_challenge_method", "S256");
-        return pluginSuccess(`Built ${providerName} OAuth authorize URL.`, {
+        return connectorSuccess(`Built ${providerName} OAuth authorize URL.`, {
           authUrl: url.toString(),
         });
       },
@@ -224,9 +224,9 @@ export function createPkceOAuthActions(
       fields: [
         clientIdField,
         clientSecretField,
-        pluginField("code", "Code", { required: true, secret: true }),
+        connectorField("code", "Code", { required: true, secret: true }),
         redirectUriField,
-        pluginField("codeVerifier", "Code verifier", {
+        connectorField("codeVerifier", "Code verifier", {
           required: true,
           secret: true,
         }),
@@ -264,7 +264,7 @@ export function createPkceOAuthActions(
       fields: [
         clientIdField,
         clientSecretField,
-        pluginField("refreshToken", "Refresh token", {
+        connectorField("refreshToken", "Refresh token", {
           required: true,
           secret: true,
         }),
