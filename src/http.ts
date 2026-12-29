@@ -1,5 +1,5 @@
 import { sleepWithSignal, toAbortError } from "./abort.js";
-import type { DesktopPluginOperationContext } from "./index.js";
+import type { DesktopConnectorOperationContext } from "./index.js";
 import { isPlainObject, RESERVED_OBJECT_KEYS } from "./json.js";
 import { readOptionalString } from "./parsers.js";
 
@@ -92,15 +92,15 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 /** Error thrown when an HTTP response body exceeds the configured byte limit. */
-export class PluginHttpBodyLimitError extends Error {
-  readonly code = "PLUGIN_HTTP_BODY_LIMIT";
+export class ConnectorHttpBodyLimitError extends Error {
+  readonly code = "CONNECTOR_HTTP_BODY_LIMIT";
   readonly maxBytes: number;
 
   constructor(maxBytes: number) {
     super(
       `Response body exceeded maximum allowed size of ${String(maxBytes)} bytes.`,
     );
-    this.name = "PluginHttpBodyLimitError";
+    this.name = "ConnectorHttpBodyLimitError";
     this.maxBytes = maxBytes;
   }
 }
@@ -132,7 +132,7 @@ function clampTimeoutMs(ms: number): number {
 }
 
 function computeRemainingMs(
-  operation: DesktopPluginOperationContext | undefined,
+  operation: DesktopConnectorOperationContext | undefined,
   defaultTimeoutMs: number | undefined,
 ): number {
   if (
@@ -158,7 +158,7 @@ function computeRemainingMs(
  * Remaining durations are rounded to integers and clamped to Node's 32-bit timer ceiling.
  */
 export function deadlineSignal(
-  operation?: DesktopPluginOperationContext,
+  operation?: DesktopConnectorOperationContext,
   defaultTimeoutMs?: number,
 ): DeadlineSignalResult {
   const parentSignal = operation?.signal;
@@ -275,7 +275,7 @@ function assertAllowedBaseUrl(
 }
 
 /**
- * Validates and normalizes a plugin base URL. Rejects embedded credentials,
+ * Validates and normalizes a connector base URL. Rejects embedded credentials,
  * query strings, fragments, non-HTTPS protocols (unless allowHttp is true),
  * and destinations outside allowedOrigins when provided (including path-prefix
  * enforcement when an allowlist entry includes a non-root path).
@@ -384,7 +384,7 @@ export async function readBoundedText(
   }
   if (exceedsContentLength(response, maxBytes)) {
     await cancelBody(response.body);
-    throw new PluginHttpBodyLimitError(maxBytes);
+    throw new ConnectorHttpBodyLimitError(maxBytes);
   }
   if (response.body === null) {
     return "";
@@ -404,7 +404,7 @@ export async function readBoundedText(
       totalBytes += next.value.byteLength;
       if (totalBytes > maxBytes) {
         await reader.cancel().catch(noop);
-        throw new PluginHttpBodyLimitError(maxBytes);
+        throw new ConnectorHttpBodyLimitError(maxBytes);
       }
       chunks.push(decoder.decode(next.value, { stream: true }));
     }
@@ -612,7 +612,7 @@ export type FetchJsonOptions = {
   body?: BodyInit | null;
   /** Optional JSON payload; serialized with JSON.stringify and sets Content-Type if absent. */
   jsonBody?: unknown;
-  operation?: DesktopPluginOperationContext;
+  operation?: DesktopConnectorOperationContext;
   timeoutMs?: number;
   maxBytes?: number;
   maxRetries?: number;
@@ -685,8 +685,8 @@ function isRedirectError(error: unknown): boolean {
 
 function isBodyLimitError(error: unknown): boolean {
   return (
-    error instanceof PluginHttpBodyLimitError ||
-    errorName(error) === "PluginHttpBodyLimitError"
+    error instanceof ConnectorHttpBodyLimitError ||
+    errorName(error) === "ConnectorHttpBodyLimitError"
   );
 }
 
@@ -1078,7 +1078,7 @@ export async function fetchJson(
 }
 
 /** Structured HTTP error carrying status and optional response metadata. */
-export class PluginHttpError extends Error {
+export class ConnectorHttpError extends Error {
   readonly status: number;
   readonly headers?: Headers;
   readonly bodyText?: string;
@@ -1100,7 +1100,7 @@ export class PluginHttpError extends Error {
       message,
       details?.cause === undefined ? undefined : { cause: details.cause },
     );
-    this.name = "PluginHttpError";
+    this.name = "ConnectorHttpError";
     this.status = status;
     this.headers = details?.headers;
     this.bodyText = details?.bodyText;
@@ -1274,14 +1274,14 @@ function formatNotAllowedMessage(
 }
 
 /**
- * Validates, normalizes, and checks a plugin base URL against built-in origins
+ * Validates, normalizes, and checks a connector base URL against built-in origins
  * and environment allowlist variables, returning a normalized URL string.
  */
 export function resolveAllowedBaseUrl(
   rawUrl: unknown,
   options: ResolveAllowedBaseUrlOptions = {},
 ): string {
-  const service = options.serviceName ?? "Plugin";
+  const service = options.serviceName ?? "Connector";
   const raw = readOptionalString(rawUrl) ?? options.defaultBaseUrl;
   if (raw === undefined) {
     throw new Error(`${options.fieldName ?? "baseUrl"} is required.`);
@@ -1422,7 +1422,7 @@ export type OperationDeadlineFailure = {
  * before issuing an outbound request.
  */
 export function checkOperationDeadline(
-  operation?: DesktopPluginOperationContext,
+  operation?: DesktopConnectorOperationContext,
 ): OperationDeadlineFailure | undefined {
   if (operation?.signal?.aborted === true) {
     if (isTimeoutReason(undefined, operation.signal)) {

@@ -1,34 +1,34 @@
 import { describe, expect, it } from "vitest";
 import {
   createDataSourceAuthBuilders,
-  CURRENT_PLUGIN_CONTRACT_VERSION,
-  pluginError,
-  pluginField,
-  pluginSuccess,
+  CURRENT_CONNECTOR_CONTRACT_VERSION,
+  connectorError,
+  connectorField,
+  connectorSuccess,
   RESERVED_OBJECT_KEYS,
 } from "./runtime.js";
 
-describe("@bitsentry/plugin-sdk/runtime", () => {
+describe("@bitsentry/connector-sdk/runtime", () => {
   it("builds success and error handler results with explicit ok", () => {
-    expect(CURRENT_PLUGIN_CONTRACT_VERSION).toBe(2);
+    expect(CURRENT_CONNECTOR_CONTRACT_VERSION).toBe(2);
     expect(RESERVED_OBJECT_KEYS.has("__proto__")).toBe(true);
-    expect(pluginSuccess("ok")).toEqual({
+    expect(connectorSuccess("ok")).toEqual({
       ok: true,
       status: 200,
       summary: "ok",
     });
-    expect(pluginSuccess("created", { id: 1 }, 201)).toEqual({
+    expect(connectorSuccess("created", { id: 1 }, 201)).toEqual({
       ok: true,
       status: 201,
       summary: "created",
       data: { id: 1 },
     });
-    expect(pluginError(404, "missing")).toEqual({
+    expect(connectorError(404, "missing")).toEqual({
       ok: false,
       status: 404,
       summary: "missing",
     });
-    expect(pluginError(400, "bad", { field: "id" })).toEqual({
+    expect(connectorError(400, "bad", { field: "id" })).toEqual({
       ok: false,
       status: 400,
       summary: "bad",
@@ -36,15 +36,15 @@ describe("@bitsentry/plugin-sdk/runtime", () => {
     });
   });
 
-  it("builds plugin field definitions with defaults and optional attributes", () => {
-    expect(pluginField("orgSlug", "Organization")).toEqual({
+  it("builds connector field definitions with defaults and optional attributes", () => {
+    expect(connectorField("orgSlug", "Organization")).toEqual({
       key: "orgSlug",
       label: "Organization",
       type: "string",
       required: false,
     });
     expect(
-      pluginField("limit", "Limit", {
+      connectorField("limit", "Limit", {
         type: "number",
         required: true,
         description: "Max items",
@@ -61,7 +61,7 @@ describe("@bitsentry/plugin-sdk/runtime", () => {
       defaultValue: 50,
     });
     expect(
-      pluginField("mode", "Mode", {
+      connectorField("mode", "Mode", {
         secret: false,
         enumValues: ["a", "b"],
       }),
@@ -81,14 +81,14 @@ describe("@bitsentry/plugin-sdk/runtime", () => {
       config,
     }));
     const host = {
-      pluginRoot: "/tmp",
+      connectorRoot: "/tmp",
       entryPath: "/tmp/index.js",
-      localPluginDirectories: [],
-      reloadPlugins: () => Promise.resolve(),
+      localConnectorDirectories: [],
+      reloadConnectors: () => Promise.resolve(),
     };
     expect(
       builders.buildAuth({
-        pluginId: "demo",
+        connectorId: "demo",
         host,
         source: {
           sourceType: "demo",
@@ -99,7 +99,7 @@ describe("@bitsentry/plugin-sdk/runtime", () => {
     ).toEqual({ token: "tok-1", config: { org: "acme" } });
     expect(
       builders.buildProbeAuth({
-        pluginId: "demo",
+        connectorId: "demo",
         host,
         persistedSetup: {
           accessTokenRef: "tok-2",

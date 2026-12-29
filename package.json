@@ -1,7 +1,7 @@
 {
-  "name": "@bitsentry/plugin-sdk",
-  "version": "0.3.1",
-  "description": "SDK contracts, validation schemas, runtime helpers, and lint guardrails for BitSentry desktop plugins.",
+  "name": "@bitsentry/connector-sdk",
+  "version": "0.4.0",
+  "description": "SDK contracts, validation schemas, runtime helpers, and lint guardrails for BitSentry desktop connectors.",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.32.1",
   "engines": {
@@ -110,18 +110,18 @@
   "keywords": [
     "bitsentry",
     "superterminal",
-    "plugin",
+    "connector",
     "sdk",
     "zod"
   ],
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/bitsentry-ai/-bitsentry-plugin-sdk.git"
+    "url": "git+ssh://git@github.com/bitsentry-ai/bitsentry-connector-sdk.git"
   },
   "bugs": {
-    "url": "https://github.com/bitsentry-ai/-bitsentry-plugin-sdk/issues"
+    "url": "https://github.com/bitsentry-ai/bitsentry-connector-sdk/issues"
   },
-  "homepage": "https://github.com/bitsentry-ai/-bitsentry-plugin-sdk#readme",
+  "homepage": "https://github.com/bitsentry-ai/bitsentry-connector-sdk#readme",
   "publishConfig": {
     "access": "public"
   },

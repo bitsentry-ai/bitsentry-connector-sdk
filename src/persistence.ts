@@ -1,60 +1,60 @@
 import { z } from "zod";
 import type {
-  DesktopCodePlugin,
-  DesktopPluginDescriptor,
-  DesktopPluginFieldDefinition,
-  DesktopPluginPersistence,
+  DesktopCodeConnector,
+  DesktopConnectorDescriptor,
+  DesktopConnectorFieldDefinition,
+  DesktopConnectorPersistence,
 } from "./index.js";
 import { isPlainObject, validateJsonValue } from "./json.js";
 
-/** Availability states for a persisted plugin connection. */
+/** Availability states for a persisted connector connection. */
 export const connectionAvailabilitySchema = z.enum([
   "available",
-  "plugin_missing",
+  "connector_missing",
   "upgrade_required",
   "invalid_configuration",
 ]);
 
-/** Union of availability states for a persisted plugin connection. */
+/** Union of availability states for a persisted connector connection. */
 export type ConnectionAvailability = z.infer<
   typeof connectionAvailabilitySchema
 >;
 
-/** Stable errors never contain plugin exceptions or configuration values. */
-export class PluginPersistenceError extends Error {
+/** Stable errors never contain connector exceptions or configuration values. */
+export class ConnectorPersistenceError extends Error {
   constructor(readonly code: Exclude<ConnectionAvailability, "available">) {
     super(code);
-    this.name = "PluginPersistenceError";
+    this.name = "ConnectorPersistenceError";
   }
 }
 
 function invalid(): never {
-  throw new PluginPersistenceError("invalid_configuration");
+  throw new ConnectorPersistenceError("invalid_configuration");
 }
 
-/** Legacy plugins remain loadable; opt-in contracts must be complete. */
-export function assertPluginPersistenceContract(
-  plugin: DesktopCodePlugin,
+/** Legacy connectors remain loadable; opt-in contracts must be complete. */
+export function assertConnectorPersistenceContract(
+  connector: DesktopCodeConnector,
 ): void {
   if (
-    plugin.metadata?.persistence === undefined &&
-    plugin.persistence === undefined
+    connector.metadata?.persistence === undefined &&
+    connector.persistence === undefined
   ) {
     return;
   }
-  requirePluginPersistence(plugin);
-  if (plugin.persistence === undefined) {
+  requireConnectorPersistence(connector);
+  if (connector.persistence === undefined) {
     invalid();
   }
 }
 
-/** Returns a plugin descriptor's validated persistence contract or throws. */
-export function requirePluginPersistence(
-  descriptor: DesktopPluginDescriptor,
-): DesktopPluginPersistence {
+/** Returns a connector descriptor's validated persistence contract or throws. */
+export function requireConnectorPersistence(
+  descriptor: DesktopConnectorDescriptor,
+): DesktopConnectorPersistence {
   const contract = descriptor.metadata?.persistence;
   if (contract === undefined) {
-    throw new PluginPersistenceError("upgrade_required");
+    throw new ConnectorPersistenceError("upgrade_required");
   }
   const authKeys = credentialKeysOf(descriptor);
   if (contract.configFields.some((field) => authKeys.has(field.key))) {
@@ -75,7 +75,7 @@ export function requirePluginPersistence(
 }
 
 function matchesField(
-  field: DesktopPluginFieldDefinition,
+  field: DesktopConnectorFieldDefinition,
   value: unknown,
 ): boolean {
   switch (field.type) {
@@ -98,7 +98,7 @@ function matchesField(
 }
 
 function credentialKeysOf(
-  descriptor: DesktopPluginDescriptor,
+  descriptor: DesktopConnectorDescriptor,
 ): ReadonlySet<string> {
   return new Set(descriptor.auth.fields.map(({ key }) => key));
 }
@@ -115,7 +115,7 @@ function cloneJsonSnapshot(
 }
 
 function assertFieldsMatch(
-  contract: DesktopPluginPersistence,
+  contract: DesktopConnectorPersistence,
   record: Record<string, unknown>,
 ): void {
   const allowedKeys = new Set(contract.configFields.map((field) => field.key));
@@ -137,15 +137,15 @@ function assertFieldsMatch(
   }
 }
 
-/** Descriptor-only validation for API/UI admission; execution also runs the plugin validator. */
-export function validatePluginConnectionShape(
-  descriptor: DesktopPluginDescriptor,
+/** Descriptor-only validation for API/UI admission; execution also runs the connector validator. */
+export function validateConnectorConnectionShape(
+  descriptor: DesktopConnectorDescriptor,
   version: number,
   input: unknown,
 ): Record<string, unknown> {
-  const contract = requirePluginPersistence(descriptor);
+  const contract = requireConnectorPersistence(descriptor);
   if (version !== contract.configVersion) {
-    throw new PluginPersistenceError("upgrade_required");
+    throw new ConnectorPersistenceError("upgrade_required");
   }
   try {
     const value = cloneJsonSnapshot(credentialKeysOf(descriptor), input);
@@ -160,57 +160,57 @@ export function validatePluginConnectionShape(
 }
 
 /** Use on persistence writes and again before connection execution. */
-export function validatePluginConnectionConfig(
-  plugin: DesktopCodePlugin | undefined,
+export function validateConnectorConnectionConfig(
+  connector: DesktopCodeConnector | undefined,
   version: number,
   input: unknown,
 ): Record<string, unknown> {
-  if (plugin === undefined) {
-    throw new PluginPersistenceError("plugin_missing");
+  if (connector === undefined) {
+    throw new ConnectorPersistenceError("connector_missing");
   }
-  const config = validatePluginConnectionShape(plugin, version, input);
-  if (plugin.persistence === undefined) {
+  const config = validateConnectorConnectionShape(connector, version, input);
+  if (connector.persistence === undefined) {
     invalid();
   }
   try {
-    return validatePluginConnectionShape(
-      plugin,
+    return validateConnectorConnectionShape(
+      connector,
       version,
-      plugin.persistence.validateConfig(config),
+      connector.persistence.validateConfig(config),
     );
   } catch {
     return invalid();
   }
 }
 
-/** Plugin state is a cache, never an authorization or approval source. */
-export function validatePluginResourceState(
-  plugin: DesktopCodePlugin | undefined,
+/** Connector state is a cache, never an authorization or approval source. */
+export function validateConnectorResourceState(
+  connector: DesktopCodeConnector | undefined,
   resourceType: string,
   version: number,
   state: unknown,
 ): unknown {
-  if (plugin === undefined) {
-    throw new PluginPersistenceError("plugin_missing");
+  if (connector === undefined) {
+    throw new ConnectorPersistenceError("connector_missing");
   }
-  const resource = requirePluginPersistence(plugin).resources.find(
+  const resource = requireConnectorPersistence(connector).resources.find(
     (candidate) => candidate.type === resourceType,
   );
   if (resource === undefined) {
     invalid();
   }
   if (resource.stateVersion !== version) {
-    throw new PluginPersistenceError("upgrade_required");
+    throw new ConnectorPersistenceError("upgrade_required");
   }
-  if (plugin.persistence === undefined) {
+  if (connector.persistence === undefined) {
     invalid();
   }
   try {
-    const credentialKeys = credentialKeysOf(plugin);
+    const credentialKeys = credentialKeysOf(connector);
     const snapshot = cloneJsonSnapshot(credentialKeys, state);
     return cloneJsonSnapshot(
       credentialKeys,
-      plugin.persistence.validateResourceState({
+      connector.persistence.validateResourceState({
         resourceType,
         version,
         state: snapshot,
@@ -222,31 +222,31 @@ export function validatePluginResourceState(
 }
 
 /** Explicit upgrade proposal. Ordinary reads/validation never migrate storage. */
-export function upgradePluginConnectionConfig(
-  plugin: DesktopCodePlugin | undefined,
+export function upgradeConnectorConnectionConfig(
+  connector: DesktopCodeConnector | undefined,
   version: number,
   input: unknown,
   expectedTarget: string,
 ): { version: number; config: Record<string, unknown> } {
-  if (plugin === undefined) {
-    throw new PluginPersistenceError("plugin_missing");
+  if (connector === undefined) {
+    throw new ConnectorPersistenceError("connector_missing");
   }
-  const contract = requirePluginPersistence(plugin);
+  const contract = requireConnectorPersistence(connector);
   if (
     !Number.isInteger(version) ||
     version < 1 ||
     version >= contract.configVersion ||
-    plugin.persistence?.upgradeConfig === undefined
+    connector.persistence?.upgradeConfig === undefined
   ) {
-    throw new PluginPersistenceError("upgrade_required");
+    throw new ConnectorPersistenceError("upgrade_required");
   }
   try {
-    const snapshot = cloneJsonSnapshot(credentialKeysOf(plugin), input);
+    const snapshot = cloneJsonSnapshot(credentialKeysOf(connector), input);
     if (!isPlainObject(snapshot)) {
       invalid();
     }
     const upgraded = structuredClone(
-      plugin.persistence.upgradeConfig({
+      connector.persistence.upgradeConfig({
         version,
         config: snapshot,
       }),
@@ -254,8 +254,8 @@ export function upgradePluginConnectionConfig(
     if (upgraded.version !== contract.configVersion) {
       invalid();
     }
-    const config = validatePluginConnectionConfig(
-      plugin,
+    const config = validateConnectorConnectionConfig(
+      connector,
       upgraded.version,
       upgraded.config,
     );
@@ -282,9 +282,9 @@ function hasCredentialValue(
   return value !== undefined && value !== null;
 }
 
-/** Alternative credential sets are plugin vocabulary, never provider switches. */
-export function hasPluginCredentials(
-  descriptor: DesktopPluginDescriptor,
+/** Alternative credential sets are connector vocabulary, never provider switches. */
+export function hasConnectorCredentials(
+  descriptor: DesktopConnectorDescriptor,
   values: Record<string, unknown>,
 ): boolean {
   const present = (key: string): boolean => hasCredentialValue(values, key);

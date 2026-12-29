@@ -1,48 +1,48 @@
 import type {
-  DesktopPluginBuildDataSourceAuthContext,
-  DesktopPluginBuildDataSourceProbeAuthContext,
-  DesktopPluginCodeActionHandlerResult,
-  DesktopPluginFieldDefinition,
-  DesktopPluginFieldType,
+  DesktopConnectorBuildDataSourceAuthContext,
+  DesktopConnectorBuildDataSourceProbeAuthContext,
+  DesktopConnectorCodeActionHandlerResult,
+  DesktopConnectorFieldDefinition,
+  DesktopConnectorFieldType,
 } from "./index.js";
 export { RESERVED_OBJECT_KEYS } from "./json.js";
 
-/** Contract schema revision for @bitsentry/plugin-sdk 0.2.x and 0.3.x (omitted on descriptors means revision 1). */
-export const CURRENT_PLUGIN_CONTRACT_VERSION = 2;
+/** Contract schema revision for @bitsentry/connector-sdk 0.2.x to 0.4.x (omitted on descriptors means revision 1). */
+export const CURRENT_CONNECTOR_CONTRACT_VERSION = 2;
 
 function actionResult(
   ok: boolean,
   status: number,
   summary: string,
   data: unknown,
-): DesktopPluginCodeActionHandlerResult {
+): DesktopConnectorCodeActionHandlerResult {
   if (data === undefined) {
     return { ok, status, summary };
   }
   return { ok, status, summary, data };
 }
 
-/** Builds a successful plugin action handler result with ok: true. */
-export function pluginSuccess(
+/** Builds a successful connector action handler result with ok: true. */
+export function connectorSuccess(
   summary: string,
   data?: unknown,
   status = 200,
-): DesktopPluginCodeActionHandlerResult {
+): DesktopConnectorCodeActionHandlerResult {
   return actionResult(true, status, summary, data);
 }
 
-/** Builds a failed plugin action handler result with ok: false. */
-export function pluginError(
+/** Builds a failed connector action handler result with ok: false. */
+export function connectorError(
   status: number,
   summary: string,
   data?: unknown,
-): DesktopPluginCodeActionHandlerResult {
+): DesktopConnectorCodeActionHandlerResult {
   return actionResult(false, status, summary, data);
 }
 
-/** Optional properties for pluginField beyond key and label. */
-export type PluginFieldOptions = {
-  type?: DesktopPluginFieldType;
+/** Optional properties for connectorField beyond key and label. */
+export type ConnectorFieldOptions = {
+  type?: DesktopConnectorFieldType;
   required?: boolean;
   description?: string;
   placeholder?: string;
@@ -51,13 +51,13 @@ export type PluginFieldOptions = {
   enumValues?: string[];
 };
 
-/** Builds a DesktopPluginFieldDefinition with defaults type: "string" and required: false. */
-export function pluginField(
+/** Builds a DesktopConnectorFieldDefinition with defaults type: "string" and required: false. */
+export function connectorField(
   key: string,
   label: string,
-  options?: PluginFieldOptions,
-): DesktopPluginFieldDefinition {
-  const field: DesktopPluginFieldDefinition = {
+  options?: ConnectorFieldOptions,
+): DesktopConnectorFieldDefinition {
+  const field: DesktopConnectorFieldDefinition = {
     key,
     label,
     type: options?.type ?? "string",
@@ -84,10 +84,10 @@ export function pluginField(
 /** Pair of dataSource.buildAuth and dataSource.buildProbeAuth hooks built from one shared mapper. */
 export type DataSourceAuthBuilders = {
   buildAuth: (
-    context: DesktopPluginBuildDataSourceAuthContext,
+    context: DesktopConnectorBuildDataSourceAuthContext,
   ) => Record<string, unknown>;
   buildProbeAuth: (
-    context: DesktopPluginBuildDataSourceProbeAuthContext,
+    context: DesktopConnectorBuildDataSourceProbeAuthContext,
   ) => Record<string, unknown>;
 };
 

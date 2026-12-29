@@ -22,7 +22,7 @@ import {
   requireString,
 } from "./parsers.js";
 
-describe("@bitsentry/plugin-sdk/parsers", () => {
+describe("@bitsentry/connector-sdk/parsers", () => {
   it("distinguishes plain records from arrays, primitives, and class instances", () => {
     expect(isPlainRecord({ a: 1 })).toBe(true);
     expect(isPlainRecord(Object.create(null))).toBe(true);

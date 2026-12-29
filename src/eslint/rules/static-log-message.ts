@@ -180,7 +180,7 @@ export const staticLogMessageRule: Rule.RuleModule = {
     schema: [],
     messages: {
       dynamicMessage:
-        'Log messages must be a fixed string so logs can be searched and grouped. Pass structured context separately, for example `log.warn("Action failed", { pluginId, status })`.',
+        'Log messages must be a fixed string so logs can be searched and grouped. Pass structured context separately, for example `log.warn("Action failed", { connectorId, status })`.',
     },
   },
   create(context) {

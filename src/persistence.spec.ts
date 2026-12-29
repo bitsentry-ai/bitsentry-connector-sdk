@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
-  assertPluginPersistenceContract,
+  assertConnectorPersistenceContract,
   connectionAvailabilitySchema,
-  desktopCodePluginSchema,
-  desktopPluginDescriptorSchema,
-  desktopPluginExecutionRequestSchema,
-  hasPluginCredentials,
-  PluginPersistenceError,
-  pluginSuccess,
-  requirePluginPersistence,
-  toPluginDescriptor,
-  upgradePluginConnectionConfig,
-  validatePluginConnectionConfig,
-  validatePluginConnectionShape,
-  validatePluginResourceState,
+  desktopCodeConnectorSchema,
+  desktopConnectorDescriptorSchema,
+  desktopConnectorExecutionRequestSchema,
+  hasConnectorCredentials,
+  ConnectorPersistenceError,
+  connectorSuccess,
+  requireConnectorPersistence,
+  toConnectorDescriptor,
+  upgradeConnectorConnectionConfig,
+  validateConnectorConnectionConfig,
+  validateConnectorConnectionShape,
+  validateConnectorResourceState,
 } from "./index.js";
 
 function example() {
-  return desktopCodePluginSchema.parse({
+  return desktopCodeConnectorSchema.parse({
     id: "third-party.example",
     name: "Example",
     version: "1.0.0",
@@ -34,7 +34,7 @@ function example() {
         description: "Read",
         riskLevel: "read",
         fields: [],
-        execute: () => pluginSuccess("Read complete."),
+        execute: () => connectorSuccess("Read complete."),
       },
     ],
     metadata: {
@@ -56,15 +56,15 @@ function example() {
   });
 }
 
-describe("plugin-owned persistence contract", () => {
+describe("connector-owned persistence contract", () => {
   it("keeps configuration separate from credentials across the execution transport", () => {
-    const plugin = example();
-    const descriptor = toPluginDescriptor(plugin);
-    const config = validatePluginConnectionShape(descriptor, 1, {
+    const connector = example();
+    const descriptor = toConnectorDescriptor(connector);
+    const config = validateConnectorConnectionShape(descriptor, 1, {
       baseUrl: "https://example.test",
     });
-    const request = desktopPluginExecutionRequestSchema.parse({
-      pluginId: plugin.id,
+    const request = desktopConnectorExecutionRequestSchema.parse({
+      connectorId: connector.id,
       actionId: "read",
       auth: { apiKey: "secret-value" },
       connectionConfig: { version: 1, value: config },
@@ -76,7 +76,7 @@ describe("plugin-owned persistence contract", () => {
       "secret-value",
     );
     expect(() =>
-      validatePluginConnectionShape(descriptor, 1, {
+      validateConnectorConnectionShape(descriptor, 1, {
         baseUrl: "https://example.test",
         apiKey: "secret-value",
       }),
@@ -84,25 +84,25 @@ describe("plugin-owned persistence contract", () => {
   });
 
   it("round-trips metadata without serializing handlers or adding a provider enum", () => {
-    const plugin = example();
+    const connector = example();
     expect(() => {
-      assertPluginPersistenceContract(plugin);
+      assertConnectorPersistenceContract(connector);
     }).not.toThrow();
-    const descriptor = toPluginDescriptor(plugin);
-    const roundTrip = desktopPluginDescriptorSchema.parse(
+    const descriptor = toConnectorDescriptor(connector);
+    const roundTrip = desktopConnectorDescriptorSchema.parse(
       JSON.parse(JSON.stringify(descriptor)),
     );
     expect(roundTrip).toEqual(descriptor);
     expect(descriptor).not.toHaveProperty("persistence");
     expect(
-      validatePluginConnectionConfig(plugin, 1, {
+      validateConnectorConnectionConfig(connector, 1, {
         baseUrl: "https://example.test",
       }),
     ).toEqual({ baseUrl: "https://example.test" });
   });
 
   it("rejects undeclared configuration and credentials nested in JSON fields", () => {
-    const plugin = example();
+    const connector = example();
     for (const config of [
       { baseUrl: "https://example.test", unexpected: true },
       {
@@ -111,22 +111,22 @@ describe("plugin-owned persistence contract", () => {
       },
       { baseUrl: "" },
     ]) {
-      expect(() => validatePluginConnectionConfig(plugin, 1, config)).toThrow(
-        "invalid_configuration",
-      );
+      expect(() =>
+        validateConnectorConnectionConfig(connector, 1, config),
+      ).toThrow("invalid_configuration");
     }
   });
 
-  it("does not execute missing or incompatible plugins", () => {
-    expect(() => validatePluginConnectionConfig(undefined, 1, {})).toThrow(
-      "plugin_missing",
+  it("does not execute missing or incompatible connectors", () => {
+    expect(() => validateConnectorConnectionConfig(undefined, 1, {})).toThrow(
+      "connector_missing",
     );
-    expect(() => validatePluginConnectionConfig(example(), 2, {})).toThrow(
+    expect(() => validateConnectorConnectionConfig(example(), 2, {})).toThrow(
       "upgrade_required",
     );
-    expect(() => validatePluginResourceState(example(), "case", 2, {})).toThrow(
-      "upgrade_required",
-    );
+    expect(() =>
+      validateConnectorResourceState(example(), "case", 2, {}),
+    ).toThrow("upgrade_required");
   });
 
   it("names every connection availability state in one schema", () => {
@@ -139,61 +139,61 @@ describe("plugin-owned persistence contract", () => {
   });
 
   it("requires recovery reads to reference a declared read action", () => {
-    const plugin = example();
-    plugin.actions[0].riskLevel = "write";
+    const connector = example();
+    connector.actions[0].riskLevel = "write";
     expect(() => {
-      assertPluginPersistenceContract(plugin);
+      assertConnectorPersistenceContract(connector);
     }).toThrow("invalid_configuration");
   });
 
-  it("revalidates plugin output and keeps exception values out of errors", () => {
-    const plugin = example();
-    if (plugin.persistence === undefined) {
+  it("revalidates connector output and keeps exception values out of errors", () => {
+    const connector = example();
+    if (connector.persistence === undefined) {
       throw new Error("Missing fixture handlers");
     }
-    plugin.persistence.validateConfig = () => ({
+    connector.persistence.validateConfig = () => ({
       baseUrl: "https://example.test",
       apiKey: "secret",
     });
     expect(() =>
-      validatePluginConnectionConfig(plugin, 1, {
+      validateConnectorConnectionConfig(connector, 1, {
         baseUrl: "https://example.test",
       }),
     ).toThrow("invalid_configuration");
-    plugin.persistence.validateResourceState = () => {
+    connector.persistence.validateResourceState = () => {
       throw new Error("secret");
     };
-    expect(() => validatePluginResourceState(plugin, "case", 1, {})).toThrow(
-      "invalid_configuration",
-    );
-    plugin.persistence.validateResourceState = () => {
-      plugin.auth.fields.length = 0;
+    expect(() =>
+      validateConnectorResourceState(connector, "case", 1, {}),
+    ).toThrow("invalid_configuration");
+    connector.persistence.validateResourceState = () => {
+      connector.auth.fields.length = 0;
       return { apiKey: "secret" };
     };
-    expect(() => validatePluginResourceState(plugin, "case", 1, {})).toThrow(
-      "invalid_configuration",
-    );
+    expect(() =>
+      validateConnectorResourceState(connector, "case", 1, {}),
+    ).toThrow("invalid_configuration");
   });
 
-  it("keeps legacy plugins usable but rejects partially declared persistence", () => {
-    const plugin = example();
-    delete plugin.persistence;
+  it("keeps legacy connectors usable but rejects partially declared persistence", () => {
+    const connector = example();
+    delete connector.persistence;
     expect(() => {
-      assertPluginPersistenceContract(plugin);
+      assertConnectorPersistenceContract(connector);
     }).toThrow("invalid_configuration");
-    if (plugin.metadata === undefined) {
+    if (connector.metadata === undefined) {
       throw new Error("Missing fixture metadata");
     }
-    delete plugin.metadata.persistence;
+    delete connector.metadata.persistence;
     expect(() => {
-      assertPluginPersistenceContract(plugin);
+      assertConnectorPersistenceContract(connector);
     }).not.toThrow();
   });
 });
 
 describe("persistence boundary snapshots and explicit upgrades", () => {
   it("sanitizes throwing input traps and snapshots handler getters", () => {
-    const plugin = example();
+    const connector = example();
     const hostile = new Proxy(
       {},
       {
@@ -202,20 +202,20 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
         },
       },
     );
-    expect(() => validatePluginConnectionConfig(plugin, 1, hostile)).toThrow(
-      "invalid_configuration",
-    );
-    if (plugin.persistence === undefined) {
+    expect(() =>
+      validateConnectorConnectionConfig(connector, 1, hostile),
+    ).toThrow("invalid_configuration");
+    if (connector.persistence === undefined) {
       throw new Error("Missing fixture handlers");
     }
     let mapping: Record<string, unknown> = {};
-    plugin.persistence.validateConfig = () => ({
+    connector.persistence.validateConfig = () => ({
       baseUrl: "https://example.test",
       get mapping() {
         return mapping;
       },
     });
-    const config = validatePluginConnectionConfig(plugin, 1, {
+    const config = validateConnectorConnectionConfig(connector, 1, {
       baseUrl: "https://example.test",
     });
     mapping = { apiKey: "secret" };
@@ -226,23 +226,26 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
   });
 
   it("upgrades only explicitly and prevents changing a connection target", () => {
-    const plugin = example();
-    const contract = plugin.metadata?.persistence;
-    if (contract === undefined || plugin.persistence === undefined) {
+    const connector = example();
+    const contract = connector.metadata?.persistence;
+    if (contract === undefined || connector.persistence === undefined) {
       throw new Error("Missing fixture contract");
     }
     contract.configVersion = 2;
-    plugin.persistence.upgradeConfig = ({ config }) => ({ version: 2, config });
+    connector.persistence.upgradeConfig = ({ config }) => ({
+      version: 2,
+      config,
+    });
     const config = { baseUrl: "https://example.test" };
-    expect(() => validatePluginConnectionConfig(plugin, 1, config)).toThrow(
-      "upgrade_required",
-    );
+    expect(() =>
+      validateConnectorConnectionConfig(connector, 1, config),
+    ).toThrow("upgrade_required");
     expect(
-      upgradePluginConnectionConfig(plugin, 1, config, config.baseUrl),
+      upgradeConnectorConnectionConfig(connector, 1, config, config.baseUrl),
     ).toEqual({ version: 2, config });
     expect(() =>
-      upgradePluginConnectionConfig(
-        plugin,
+      upgradeConnectorConnectionConfig(
+        connector,
         1,
         config,
         "https://different.test",
@@ -250,9 +253,9 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
     ).toThrow("invalid_configuration");
   });
 
-  it("requires one complete plugin-declared credential set", () => {
-    const plugin = desktopPluginDescriptorSchema.parse({
-      ...toPluginDescriptor(example()),
+  it("requires one complete connector-declared credential set", () => {
+    const connector = desktopConnectorDescriptorSchema.parse({
+      ...toConnectorDescriptor(example()),
       auth: {
         fields: [
           { key: "token", label: "Token", type: "string" },
@@ -262,17 +265,22 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
         requiredSets: [["token"], ["user", "password"]],
       },
     });
-    expect(hasPluginCredentials(plugin, {})).toBe(false);
-    expect(hasPluginCredentials(plugin, { user: "engineer" })).toBe(false);
-    expect(hasPluginCredentials(plugin, { token: "private" })).toBe(true);
+    expect(hasConnectorCredentials(connector, {})).toBe(false);
+    expect(hasConnectorCredentials(connector, { user: "engineer" })).toBe(
+      false,
+    );
+    expect(hasConnectorCredentials(connector, { token: "private" })).toBe(true);
     expect(
-      hasPluginCredentials(plugin, { user: "engineer", password: "private" }),
+      hasConnectorCredentials(connector, {
+        user: "engineer",
+        password: "private",
+      }),
     ).toBe(true);
   });
 
   it("does not count inherited object properties as saved credentials", () => {
-    const plugin = desktopPluginDescriptorSchema.parse({
-      ...toPluginDescriptor(example()),
+    const connector = desktopConnectorDescriptorSchema.parse({
+      ...toConnectorDescriptor(example()),
       auth: {
         fields: [
           { key: "constructor", label: "Constructor", type: "string" },
@@ -281,12 +289,14 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
         requiredSets: [["constructor"], ["toString"]],
       },
     });
-    expect(hasPluginCredentials(plugin, {})).toBe(false);
-    expect(hasPluginCredentials(plugin, { constructor: "private" })).toBe(true);
+    expect(hasConnectorCredentials(connector, {})).toBe(false);
+    expect(hasConnectorCredentials(connector, { constructor: "private" })).toBe(
+      true,
+    );
   });
 
-  it("rejects non-array persistence resources with PluginPersistenceError", () => {
-    const descriptor = toPluginDescriptor(example());
+  it("rejects non-array persistence resources with ConnectorPersistenceError", () => {
+    const descriptor = toConnectorDescriptor(example());
     const persistence = descriptor.metadata?.persistence;
     if (persistence === undefined) {
       throw new Error("Missing fixture persistence");
@@ -295,10 +305,10 @@ describe("persistence boundary snapshots and explicit upgrades", () => {
       value: "case",
       configurable: true,
     });
-    expect(() => requirePluginPersistence(descriptor)).toThrow(
-      PluginPersistenceError,
+    expect(() => requireConnectorPersistence(descriptor)).toThrow(
+      ConnectorPersistenceError,
     );
-    expect(() => requirePluginPersistence(descriptor)).toThrow(
+    expect(() => requireConnectorPersistence(descriptor)).toThrow(
       "invalid_configuration",
     );
   });

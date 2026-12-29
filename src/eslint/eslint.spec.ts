@@ -6,8 +6,8 @@ import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 import {
   checkLintEscapes,
-  createPluginEslintConfig,
-  pluginEslintRules,
+  createConnectorEslintConfig,
+  connectorEslintRules,
 } from "./index.js";
 
 function lintRule(
@@ -26,7 +26,7 @@ function lintRule(
           sourceType: "module",
           parser: tseslint.parser,
         },
-        plugins: { local: pluginEslintRules },
+        plugins: { local: connectorEslintRules },
         rules: { [`local/${ruleName}`]: "error" },
       },
     ],
@@ -34,7 +34,7 @@ function lintRule(
   );
 }
 
-describe("@bitsentry/plugin-sdk/eslint custom rules", () => {
+describe("@bitsentry/connector-sdk/eslint custom rules", () => {
   it("enforces local/no-comments while permitting JSDoc on exported APIs and license headers", () => {
     const bad = lintRule(
       "no-comments",
@@ -129,8 +129,10 @@ describe("@bitsentry/plugin-sdk/eslint custom rules", () => {
     expect(ok).toHaveLength(0);
   });
 
-  it("enforces type-aware local/no-unchecked-cast through createPluginEslintConfig", async () => {
-    const tempDir = mkdtempSync(path.join(os.tmpdir(), "plugin-sdk-eslint-"));
+  it("enforces type-aware local/no-unchecked-cast through createConnectorEslintConfig", async () => {
+    const tempDir = mkdtempSync(
+      path.join(os.tmpdir(), "connector-sdk-eslint-"),
+    );
     try {
       mkdirSync(path.join(tempDir, "src"), { recursive: true });
       writeFileSync(
@@ -157,7 +159,9 @@ describe("@bitsentry/plugin-sdk/eslint custom rules", () => {
       const eslint = new ESLint({
         cwd: tempDir,
         overrideConfigFile: true,
-        overrideConfig: createPluginEslintConfig({ tsconfigRootDir: tempDir }),
+        overrideConfig: createConnectorEslintConfig({
+          tsconfigRootDir: tempDir,
+        }),
       });
       const results = await eslint.lintFiles([badFile]);
       const ruleIds = (results.at(0)?.messages ?? []).map((msg) => msg.ruleId);
@@ -167,16 +171,16 @@ describe("@bitsentry/plugin-sdk/eslint custom rules", () => {
     }
   });
 
-  it("rejects relaxed extraRules and broad ignores in createPluginEslintConfig", () => {
+  it("rejects relaxed extraRules and broad ignores in createConnectorEslintConfig", () => {
     expect(() =>
-      createPluginEslintConfig({
+      createConnectorEslintConfig({
         tsconfigRootDir: process.cwd(),
         extraRules: { "local/no-comments": "off" },
       }),
     ).toThrow("Relaxing ESLint rule");
 
     expect(() =>
-      createPluginEslintConfig({
+      createConnectorEslintConfig({
         tsconfigRootDir: process.cwd(),
         ignores: ["src/**"],
       }),
@@ -184,9 +188,11 @@ describe("@bitsentry/plugin-sdk/eslint custom rules", () => {
   });
 });
 
-describe("@bitsentry/plugin-sdk checkLintEscapes", () => {
+describe("@bitsentry/connector-sdk checkLintEscapes", () => {
   it("detects inline directives, suppression files, suppression flags, and relaxed config rules including nested configs and indirection", () => {
-    const tempDir = mkdtempSync(path.join(os.tmpdir(), "plugin-sdk-escapes-"));
+    const tempDir = mkdtempSync(
+      path.join(os.tmpdir(), "connector-sdk-escapes-"),
+    );
     try {
       mkdirSync(path.join(tempDir, "src"), { recursive: true });
       mkdirSync(path.join(tempDir, "packages", "sub"), { recursive: true });
@@ -242,7 +248,7 @@ describe("@bitsentry/plugin-sdk checkLintEscapes", () => {
   });
 
   it("passes on a clean repository without escape hatches", () => {
-    const tempDir = mkdtempSync(path.join(os.tmpdir(), "plugin-sdk-clean-"));
+    const tempDir = mkdtempSync(path.join(os.tmpdir(), "connector-sdk-clean-"));
     try {
       mkdirSync(path.join(tempDir, "src"), { recursive: true });
       writeFileSync(
@@ -266,7 +272,7 @@ describe("@bitsentry/plugin-sdk checkLintEscapes", () => {
   });
 
   it("catches compact block directives and global/exported directives", () => {
-    const tempDir = mkdtempSync(path.join(os.tmpdir(), "plugin-sdk-dir-"));
+    const tempDir = mkdtempSync(path.join(os.tmpdir(), "connector-sdk-dir-"));
     try {
       mkdirSync(path.join(tempDir, "src"), { recursive: true });
       const disableWord = ["eslint", "disable"].join("-");

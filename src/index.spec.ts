@@ -1,31 +1,31 @@
 import { describe, expect, it } from "vitest";
 import {
-  assertPluginManifestSafety,
-  assertSupportedPluginContractVersion,
-  buildPluginInputSchema,
-  CURRENT_PLUGIN_CONTRACT_VERSION,
-  type DesktopPluginCodeActionHandler,
-  type DesktopPluginCodeActionResult,
-  desktopCodePluginSchema,
-  desktopPluginDescriptorSchema,
-  desktopPluginFieldDefinitionSchema,
+  assertConnectorManifestSafety,
+  assertSupportedConnectorContractVersion,
+  buildConnectorInputSchema,
+  CURRENT_CONNECTOR_CONTRACT_VERSION,
+  type DesktopConnectorCodeActionHandler,
+  type DesktopConnectorCodeActionResult,
+  desktopCodeConnectorSchema,
+  desktopConnectorDescriptorSchema,
+  desktopConnectorFieldDefinitionSchema,
   isJsonSerializableValue,
-  pluginError,
-  pluginSuccess,
-  toPluginDescriptor,
+  connectorError,
+  connectorSuccess,
+  toConnectorDescriptor,
   validateJsonValue,
-  validatePluginManifestSafety,
+  validateConnectorManifestSafety,
 } from "./index.js";
 
-describe("@bitsentry/plugin-sdk contracts", () => {
-  it("validates a desktop plugin descriptor and defaults type to data_source", () => {
-    const descriptor = desktopPluginDescriptorSchema.parse({
+describe("@bitsentry/connector-sdk contracts", () => {
+  it("validates a desktop connector descriptor and defaults type to data_source", () => {
+    const descriptor = desktopConnectorDescriptorSchema.parse({
       id: "example",
       name: "Example",
       version: "0.2.0",
-      description: "Example plugin.",
+      description: "Example connector.",
       metadata: {
-        contractVersion: CURRENT_PLUGIN_CONTRACT_VERSION,
+        contractVersion: CURRENT_CONNECTOR_CONTRACT_VERSION,
       },
       auth: {
         fields: [],
@@ -43,12 +43,12 @@ describe("@bitsentry/plugin-sdk contracts", () => {
 
     expect(descriptor.type).toBe("data_source");
     expect(descriptor.metadata?.contractVersion).toBe(
-      CURRENT_PLUGIN_CONTRACT_VERSION,
+      CURRENT_CONNECTOR_CONTRACT_VERSION,
     );
   });
 
   it("keeps legacy descriptors without contractVersion valid", () => {
-    const descriptor = desktopPluginDescriptorSchema.parse({
+    const descriptor = desktopConnectorDescriptorSchema.parse({
       id: "legacy",
       name: "Legacy",
       version: "0.1.0",
@@ -60,13 +60,13 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     expect(descriptor.metadata).toBeUndefined();
   });
 
-  it("rejects unknown or misspelled keys on strict descriptor and plugin schemas", () => {
+  it("rejects unknown or misspelled keys on strict descriptor and connector schemas", () => {
     expect(() =>
-      desktopPluginDescriptorSchema.parse({
+      desktopConnectorDescriptorSchema.parse({
         id: "example",
         name: "Example",
         version: "0.2.0",
-        description: "Example plugin.",
+        description: "Example connector.",
         typoField: true,
         auth: { fields: [] },
         actions: [],
@@ -74,11 +74,11 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     ).toThrow();
 
     expect(() =>
-      desktopPluginDescriptorSchema.parse({
+      desktopConnectorDescriptorSchema.parse({
         id: "example",
         name: "Example",
         version: "0.2.0",
-        description: "Example plugin.",
+        description: "Example connector.",
         metadata: { contractVersoin: 2 },
         auth: { fields: [] },
         actions: [],
@@ -86,7 +86,7 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     ).toThrow();
 
     expect(() =>
-      desktopPluginFieldDefinitionSchema.parse({
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "limit",
         label: "Limit",
         type: "number",
@@ -95,12 +95,12 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     ).toThrow();
   });
 
-  it("validates a code plugin action handler and strips handlers with toPluginDescriptor", () => {
-    const plugin = desktopCodePluginSchema.parse({
+  it("validates a code connector action handler and strips handlers with toConnectorDescriptor", () => {
+    const connector = desktopCodeConnectorSchema.parse({
       id: "example",
       name: "Example",
       version: "0.2.0",
-      description: "Example plugin.",
+      description: "Example connector.",
       auth: {
         fields: [],
       },
@@ -111,18 +111,18 @@ describe("@bitsentry/plugin-sdk contracts", () => {
           description: "Return a test response.",
           riskLevel: "read",
           fields: [],
-          execute: () => pluginSuccess("Plugin executed successfully."),
+          execute: () => connectorSuccess("Connector executed successfully."),
         },
       ],
     });
 
-    const descriptor = toPluginDescriptor(plugin);
+    const descriptor = toConnectorDescriptor(connector);
     expect(descriptor.actions[0]?.id).toBe("ping");
     expect(descriptor.actions[0]).not.toHaveProperty("execute");
   });
 
-  it("builds explicit ok results via pluginSuccess and pluginError", () => {
-    const okResult: DesktopPluginCodeActionResult = pluginSuccess(
+  it("builds explicit ok results via connectorSuccess and connectorError", () => {
+    const okResult: DesktopConnectorCodeActionResult = connectorSuccess(
       "Created item",
       { id: "1" },
       201,
@@ -134,11 +134,11 @@ describe("@bitsentry/plugin-sdk contracts", () => {
       data: { id: "1" },
     });
 
-    const okNoData = pluginSuccess("Done");
+    const okNoData = connectorSuccess("Done");
     expect(okNoData).toEqual({ ok: true, status: 200, summary: "Done" });
     expect(okNoData).not.toHaveProperty("data");
 
-    const errResult = pluginError(404, "Not found", { id: "missing" });
+    const errResult = connectorError(404, "Not found", { id: "missing" });
     expect(errResult).toEqual({
       ok: false,
       status: 404,
@@ -146,7 +146,7 @@ describe("@bitsentry/plugin-sdk contracts", () => {
       data: { id: "missing" },
     });
 
-    const errNoData = pluginError(502, "Bad gateway");
+    const errNoData = connectorError(502, "Bad gateway");
     expect(errNoData).toEqual({
       ok: false,
       status: 502,
@@ -156,12 +156,15 @@ describe("@bitsentry/plugin-sdk contracts", () => {
   });
 
   it("keeps operation and config metadata optional on action contexts", () => {
-    const handler: DesktopPluginCodeActionHandler = (context) => {
+    const handler: DesktopConnectorCodeActionHandler = (context) => {
       const aborted = context.operation?.signal?.aborted === true;
       if (aborted) {
-        return pluginError(499, context.operation?.executionId ?? "cancelled");
+        return connectorError(
+          499,
+          context.operation?.executionId ?? "cancelled",
+        );
       }
-      return pluginSuccess(
+      return connectorSuccess(
         context.operation?.executionId ?? "no execution context",
         { hasConfig: context.config !== undefined },
       );
@@ -169,15 +172,15 @@ describe("@bitsentry/plugin-sdk contracts", () => {
 
     expect(
       handler({
-        pluginId: "example",
+        connectorId: "example",
         actionId: "ping",
         auth: {},
         input: {},
         host: {
-          pluginRoot: "/tmp/example",
-          entryPath: "/tmp/example/plugin.js",
-          localPluginDirectories: [],
-          reloadPlugins: () => Promise.resolve(),
+          connectorRoot: "/tmp/example",
+          entryPath: "/tmp/example/connector.js",
+          localConnectorDirectories: [],
+          reloadConnectors: () => Promise.resolve(),
         },
       }),
     ).toEqual({
@@ -271,21 +274,21 @@ describe("@bitsentry/plugin-sdk contracts", () => {
   });
 
   it("checks supported contractVersion and clones mutable input schema defaults per parse", () => {
-    const futureDescriptor = desktopPluginDescriptorSchema.parse({
+    const futureDescriptor = desktopConnectorDescriptorSchema.parse({
       id: "future",
       name: "Future",
       version: "1.0.0",
-      description: "Future plugin.",
-      metadata: { contractVersion: CURRENT_PLUGIN_CONTRACT_VERSION + 1 },
+      description: "Future connector.",
+      metadata: { contractVersion: CURRENT_CONNECTOR_CONTRACT_VERSION + 1 },
       auth: { fields: [] },
       actions: [],
     });
     expect(() => {
-      assertSupportedPluginContractVersion(futureDescriptor);
+      assertSupportedConnectorContractVersion(futureDescriptor);
     }).toThrow("Update BitSentry Desktop");
 
-    const schema = buildPluginInputSchema([
-      desktopPluginFieldDefinitionSchema.parse({
+    const schema = buildConnectorInputSchema([
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "cfg",
         label: "Config",
         type: "json",
@@ -304,45 +307,45 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     }
     expect(schema.parse({})).toEqual({ cfg: { items: [] } });
     expect(() => schema.parse({ constructor: { x: 1 } })).toThrow(
-      "is not allowed in plugin input.",
+      "is not allowed in connector input.",
     );
   });
 
   it("builds input schemas matching host loose and strict semantics", () => {
     const fields = [
-      desktopPluginFieldDefinitionSchema.parse({
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "state",
         label: "State",
         type: "string",
         enumValues: ["open", "closed"],
         defaultValue: "open",
       }),
-      desktopPluginFieldDefinitionSchema.parse({
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "limit",
         label: "Limit",
         type: "number",
         required: true,
       }),
-      desktopPluginFieldDefinitionSchema.parse({
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "tags",
         label: "Tags",
         type: "string_array",
       }),
-      desktopPluginFieldDefinitionSchema.parse({
+      desktopConnectorFieldDefinitionSchema.parse({
         key: "payload",
         label: "Payload",
         type: "json",
       }),
     ];
 
-    const loose = buildPluginInputSchema(fields);
+    const loose = buildConnectorInputSchema(fields);
     expect(loose.parse({ limit: 10, extra: "kept" })).toEqual({
       state: "open",
       limit: 10,
       extra: "kept",
     });
 
-    const strict = buildPluginInputSchema(fields, { strict: true });
+    const strict = buildConnectorInputSchema(fields, { strict: true });
     expect(() => strict.parse({ limit: 10, extra: "rejected" })).toThrow();
     expect(() => strict.parse({ limit: 10, state: "invalid" })).toThrow(
       "State must be one of: open, closed.",
@@ -351,11 +354,11 @@ describe("@bitsentry/plugin-sdk contracts", () => {
   });
 
   it("enforces manifest safety invariants for CRUD mutations and destructive actions", () => {
-    const safeDescriptor = desktopPluginDescriptorSchema.parse({
+    const safeDescriptor = desktopConnectorDescriptorSchema.parse({
       id: "safe",
       name: "Safe",
       version: "0.2.0",
-      description: "Safe plugin.",
+      description: "Safe connector.",
       auth: {
         fields: [
           { key: "token", label: "Token", type: "string", secret: true },
@@ -379,19 +382,19 @@ describe("@bitsentry/plugin-sdk contracts", () => {
       ],
     });
 
-    expect(validatePluginManifestSafety(safeDescriptor)).toEqual({
+    expect(validateConnectorManifestSafety(safeDescriptor)).toEqual({
       ok: true,
       issues: [],
     });
     expect(() => {
-      assertPluginManifestSafety(safeDescriptor);
+      assertConnectorManifestSafety(safeDescriptor);
     }).not.toThrow();
 
-    const unsafeDescriptor = desktopPluginDescriptorSchema.parse({
+    const unsafeDescriptor = desktopConnectorDescriptorSchema.parse({
       id: "unsafe",
       name: "Unsafe",
       version: "0.2.0",
-      description: "Unsafe plugin.",
+      description: "Unsafe connector.",
       auth: {
         fields: [
           { key: "token", label: "Token", type: "string", secret: true },
@@ -444,7 +447,7 @@ describe("@bitsentry/plugin-sdk contracts", () => {
       ],
     });
 
-    const result = validatePluginManifestSafety(unsafeDescriptor);
+    const result = validateConnectorManifestSafety(unsafeDescriptor);
     expect(result.ok).toBe(false);
     const codes = result.issues.map((issue) => issue.code);
     expect(codes).toContain("duplicate_field_key");
@@ -460,7 +463,7 @@ describe("@bitsentry/plugin-sdk contracts", () => {
     );
     expect(flaggedReadIds.some((p) => p.includes("reboot_host"))).toBe(true);
     expect(() => {
-      assertPluginManifestSafety(unsafeDescriptor);
-    }).toThrow("Plugin manifest safety check failed");
+      assertConnectorManifestSafety(unsafeDescriptor);
+    }).toThrow("Connector manifest safety check failed");
   });
 });

@@ -15,7 +15,7 @@ import { noUncheckedCastRule } from "./rules/no-unchecked-cast.js";
 import { staticLogMessageRule } from "./rules/static-log-message.js";
 
 /** Custom BitSentry ESLint plugin containing local correctness and readability rules. */
-export const pluginEslintRules: ESLint.Plugin = {
+export const connectorEslintRules: ESLint.Plugin = {
   meta: { name: "local" },
   rules: {
     "no-comments": noCommentsRule,
@@ -152,9 +152,9 @@ const VITEST_RULES: Linter.RulesRecord = {
   "vitest/valid-expect": ["error", { maxArgs: 2 }],
 };
 
-/** Options for createPluginEslintConfig. */
-export type CreatePluginEslintConfigOptions = {
-  /** Directory containing the plugin's tsconfig.json (typically import.meta.dirname). */
+/** Options for createConnectorEslintConfig. */
+export type CreateConnectorEslintConfigOptions = {
+  /** Directory containing the connector's tsconfig.json (typically import.meta.dirname). */
   tsconfigRootDir: string;
   /** Glob patterns for TypeScript files to lint (defaults to ["src/**\/*.{ts,mts,cts}"]). */
   files?: string[];
@@ -170,11 +170,13 @@ function isRelaxedRuleEntry(entry: Linter.RuleEntry | undefined): boolean {
   return RELAXED_SEVERITIES.has(Array.isArray(entry) ? entry.at(0) : entry);
 }
 
-function assertStrictOptions(options: CreatePluginEslintConfigOptions): void {
+function assertStrictOptions(
+  options: CreateConnectorEslintConfigOptions,
+): void {
   for (const pattern of options.ignores ?? []) {
     if (FORBIDDEN_BROAD_IGNORES.has(pattern.trim().replace(/^\.\//, ""))) {
       throw new Error(
-        `Broad ignore pattern "${pattern}" is not allowed in createPluginEslintConfig.`,
+        `Broad ignore pattern "${pattern}" is not allowed in createConnectorEslintConfig.`,
       );
     }
   }
@@ -188,13 +190,13 @@ function assertStrictOptions(options: CreatePluginEslintConfigOptions): void {
 }
 
 /**
- * Builds the shared BitSentry plugin flat ESLint configuration: strict
+ * Builds the shared BitSentry connector flat ESLint configuration: strict
  * type-checked TypeScript rules, sonarjs complexity guardrails, unicorn rules,
  * Vitest rules, and BitSentry custom rules with noInlineConfig and
  * reportUnusedDisableDirectives enabled.
  */
-export function createPluginEslintConfig(
-  options: CreatePluginEslintConfigOptions,
+export function createConnectorEslintConfig(
+  options: CreateConnectorEslintConfigOptions,
 ): Linter.Config[] {
   assertStrictOptions(options);
   const files = options.files ?? DEFAULT_FILES;
@@ -225,7 +227,7 @@ export function createPluginEslintConfig(
         },
       },
       plugins: {
-        local: pluginEslintRules,
+        local: connectorEslintRules,
         sonarjs,
         unicorn,
       },

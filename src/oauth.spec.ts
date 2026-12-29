@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { DesktopPluginCodeActionContext } from "./index.js";
+import type { DesktopConnectorCodeActionContext } from "./index.js";
 import { createPkceOAuthActions } from "./oauth.js";
 import { readRecord, requireString } from "./parsers.js";
 import { createStubFetch } from "./testing.js";
@@ -14,22 +14,22 @@ function makeContext(
   actionId: string,
   input: Record<string, unknown>,
   auth: Record<string, unknown> = {},
-): DesktopPluginCodeActionContext {
+): DesktopConnectorCodeActionContext {
   return {
-    pluginId: "demo",
+    connectorId: "demo",
     actionId,
     auth,
     input,
     host: {
-      pluginRoot: "/tmp",
+      connectorRoot: "/tmp",
       entryPath: "/tmp/index.js",
-      localPluginDirectories: [],
-      reloadPlugins: () => Promise.resolve(),
+      localConnectorDirectories: [],
+      reloadConnectors: () => Promise.resolve(),
     },
   };
 }
 
-describe("@bitsentry/plugin-sdk/oauth", () => {
+describe("@bitsentry/connector-sdk/oauth", () => {
   const actions = createPkceOAuthActions({
     providerName: "Demo",
     resolveAuthorizeUrl: () => "https://demo.example.com/oauth/authorize/",
