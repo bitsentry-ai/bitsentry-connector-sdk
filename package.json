@@ -96,8 +96,8 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc6 -p tsconfig.build.json && tsc6 -p tsconfig.esm.json && node scripts/finalize-build.mjs",
-    "typecheck": "tsc6 -p tsconfig.typecheck.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.esm.json && node scripts/finalize-build.mjs",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "lint": "pnpm run lint:ts6",
@@ -167,6 +167,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^25.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.5.0",
     "eslint-plugin-sonarjs": "^4.2.2",
